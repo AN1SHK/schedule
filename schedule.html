@@ -219,6 +219,10 @@ body.fc-open { overflow: hidden; }
 .fc-step.fit { font-size: 24px; } /* long name on a small screen: shrink so it stays on one line */
 .fc-sub { font-size: 12px; color: var(--text-tertiary); margin-top: 8px; text-wrap: balance; } /* long details wrap into even lines */
 .fc-sub b { font-weight: 600; color: var(--text-secondary); }
+.fc-parts { display: grid; grid-template-columns: auto minmax(0, max-content); justify-content: center; gap: 7px 12px; margin: 18px auto 2px; max-width: 100%; text-align: left; animation: fcStep 0.22s ease-out; } /* e.g. HAIR  Black Shampoo, Conditioner */
+.fc-parts dt { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); line-height: 18px; text-align: right; }
+.fc-parts dd { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--text-secondary); }
+.fc-parts + .fc-sub { margin-top: 14px; }
 .fc-wrap .fc-btn { margin: 44px auto 0; width: 66px; height: 66px; border-radius: 50%; background: #1E293B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(30,41,59,0.18); transition: transform 0.1s; }
 .fc-wrap .fc-btn:active { transform: scale(0.94); }
 .fc-wrap .fc-btn.is-done { background: transparent; color: #1E293B; box-shadow: inset 0 0 0 1.5px #1E293B; }
@@ -397,7 +401,7 @@ function gymDays(d) { return dayKey(d) < GYM_SWITCH ? [2, 4, 6] : [1, 3, 5]; }
 const DAY_AM = [ // sub = extra text in the small gray line
   { start: '5:00', end: '8:00', label: 'MR' },
   { start: '8:00', end: '12:00', label: 'Work' },
-  { start: '12:00', end: '13:00', label: 'Break' }, // lunch: tap for Eat & Hydrate (Supplements), Walk, NSDR / Nap
+  { start: '12:00', end: '13:00', label: 'Break' }, // lunch: tap for Eat, Hydrate, Supplements, Walk, NSDR / Nap
   { start: '13:00', end: '16:00', label: 'Work' }
 ];
 const EVENING_GYM = [ // weekday gym days
@@ -511,18 +515,7 @@ function dayBlocks(d) {
   const blocks = (dow === 0 || dow === 6)
     ? [...(gym ? WEEKEND_GYM : WEEKEND_DAY), ...DAY_PM] // weekends: no work
     : [...DAY_AM, ...(gym ? EVENING_GYM : EVENING_NOGYM), ...DAY_PM];
-  const logged = hevyFor(dayKey(d)); // a workout logged in Hevy shows on the Gym row, e.g. "1.5h · ✓ Upper · 72m"
-  return logged ? blocks.map(b => b.label === 'Gym' ? { ...b, sub: hevyText(logged) } : b) : blocks;
-}
-function hevyFor(dk) { // that day's Hevy workouts, or null
-  const days = fbCache.hevy && fbCache.hevy.days, w = days && days[dk];
-  const list = !w ? [] : Array.isArray(w) ? w : Object.values(w);
-  return list.length ? list : null;
-}
-function hevyText(list) {
-  const titles = [...new Set(list.map(w => String((w && w.title) || 'Workout')))].join(' + ');
-  const mins = list.reduce((n, w) => n + ((w && w.mins) || 0), 0);
-  return '✓ ' + (titles.length > 14 ? titles.slice(0, 13).trim() + '…' : titles) + (mins ? ' · ' + mins + 'm' : ''); // short, so it fits on one line
+  return blocks; // Retin-A nights show only inside the NR card (Skincare step), not on the timeline
 }
 function getAmExerciseTag(d) {
   const n = EX_AM_CYCLE.length;
@@ -654,8 +647,7 @@ const fbCache = {
   meditation: null,  // { minutes, lastEval:'YYYY-MM-DD', done:{ 'YYYY-MM-DD':true } }
   exdone: null,      // { 'YYYY-MM-DD_H:MM': true } — exercise blocks ticked done
   checklists: null,  // { 'YYYY-MM-DD': { MR: { 'Make Bed': true } } } — block checklists
-  routines: null,    // { 'YYYY-MM-DD': { popupKey: { i0:true, ... } } } — skincare/grooming checklists
-  hevy: null         // { updated, days: { 'YYYY-MM-DD': [{ title, start, mins, exercises, sets }] } } — written by the GitHub "Hevy sync" job
+  routines: null     // { 'YYYY-MM-DD': { popupKey: { i0:true, ... } } } — skincare/grooming checklists
 };
 
 // Listen to today + tomorrow tasks/tallies
@@ -710,12 +702,6 @@ onValue(ref(db, 'routines'), snap => {
 // Exercise completions — synced across devices
 onValue(ref(db, 'exdone'), snap => {
   fbCache.exdone = snap.val() || {};
-  render();
-});
-
-// Workouts logged in Hevy (copied into Firebase every ~15 min by the repo's "Hevy sync" GitHub Action)
-onValue(ref(db, 'hevy'), snap => {
-  fbCache.hevy = snap.val() || null;
   render();
 });
 
@@ -795,11 +781,8 @@ function fmtDur(a, b) {
 // Same every day. A mark that lands on a block's start shows as a tag on that block;
 // one that lands mid-block gets its own spot on the rail.
 // Eating window: a bracket down the left side of the times (null to hide)
-const EAT_WINDOW = { start: '12:00', end: '18:00', labels: [], meals: [ // eat 12–6: three meals on a line left of the times, ending at the 18:00 cutoff (null = off)
-  { name: 'Lunch', time: '12:00', note: '+ Supplements' }, // note: a small line under the time
-  { name: 'Snack', time: '15:30' },
-  { name: 'Dinner', time: '17:30' }
-] };
+// off since Nov 29 — it was: { start: '12:00', end: '18:00', labels: [], meals: [Lunch 12:00 (note '+ Supplements'), Snack 15:30, Dinner 17:30] }
+const EAT_WINDOW = null;
 const DAY_MARKS = [ // every day: quiet markers on the timeline
   { time: '13:00', kind: 'nap' }, // last nap: 8 hours before bedtime (21:00)
   { time: '18:00', kind: 'meal' },
@@ -815,30 +798,29 @@ const MARK_INFO = {
 };
 // Tap a block that has a checklist (MR, NR) to open it. Ticks are saved per day, so each morning starts fresh.
 const CHECKLISTS = {
-  MR: ['Make Bed & Lights On', 'Meditate (10 Minutes)', 'Gratitude', 'Hydrate (750 mL)', 'Visualize (10 Minutes)',
-       dk => { // skip on the weekdays without gym: Wed & Fri until the gym switch (Dec 6), then Tue & Thu
-         if (!dk) return 'Walk & Sunlight';
-         const dow = new Date(dk + 'T12:00:00').getDay();
-         return (dk < GYM_SWITCH ? [3, 5] : [2, 4]).includes(dow) ? 'Skip & Sunlight' : 'Walk & Sunlight';
+  // A detail like 'Hair: …; Skin: …' shows in the card as labelled rows; a plain detail stays one small line
+  MR: ['Hydrate (1 L)',
+       dk => { // skip on the weekdays without gym (Wed & Fri until the gym switch on Dec 6, then Tue & Thu), walk otherwise
+         const dow = dk ? new Date(dk + 'T12:00:00').getDay() : 1;
+         const skip = !!dk && (dk < GYM_SWITCH ? [3, 5] : [2, 4]).includes(dow);
+         return `Exercise & Mobilize (${skip ? 'Skip' : 'Walk'}, Mobility)`;
        },
-       dk => dk && new Date(dk + 'T12:00:00').getDay() === 6 ? 'Grooming (Beard, Face Razor, Nose Hair, Body, Underarms, Groin, Leg Hair, Nails)' : null, // Saturdays, before Hygiene
-       'Hygiene',
-       'Skincare (Cleanser, Moisturizer, Sunscreen)', 'Cold Exposure',
-       dk => { const w = dk ? new Date(dk + 'T12:00:00').getDay() : 1; return w === 0 || w === 6 ? null : 'Deep Work (60 Minutes)'; }], // weekdays only
-  Break: ['Eat & Hydrate (Supplements)', 'Walk', 'NSDR / Nap'],
-  NR: ['Prepare Tomorrow (Clothes, Bag, Devices, Schedule)',
-       'Mobility',
-       dk => { // all hair washing happens in this shower
-         if (!dk) return 'Shower';
-         const d = new Date(dk + 'T12:00:00'), dow = d.getDay(), sh = SHAMPOO[dow];
-         if (sh) return `Shower (${sh} Shampoo, Conditioner)`;
-         if (gymDays(d).includes(dow)) return 'Shower (Rinse Hair, Water Only)'; // workout day without shampoo
-         return 'Shower';
+       'Exposure & Hygiene (Exposure: Cold; Skin: Cleanser, Moisturizer, Sunscreen)',
+       'Meditate (10 Minutes)', 'Gratitude', 'Visualize (10 Minutes)'],
+  Break: ['Eat, Hydrate, Supplements', 'Walk', 'NSDR / Nap'],
+  NR: ['Prepare (Clothes, Bag, Devices, Schedule)',
+       dk => { // tonight's shower: grooming, all hair washing (by day), Retin-A (by level)
+         const d = dk ? new Date(dk + 'T12:00:00') : null, dow = d ? d.getDay() : -1, sh = SHAMPOO[dow], r = dk ? retinA(dk) : null;
+         const hair = sh ? `${sh} Shampoo, Conditioner, Minoxidil`
+           : d && gymDays(d).includes(dow) ? 'Water Rinse, Minoxidil' // workout day without shampoo
+           : 'Minoxidil'; // every night
+         return 'Shower & Hygiene (' + [
+           'Groom: Beard, Face, Nose, Body, Nails', // every night (Body = underarms, groin, legs)
+           'Hair: ' + hair,
+           'Skin: ' + (r && r.tonight ? 'Cleanser, Retin-A, Moisturizer' : 'Cleanser, Moisturizer') // Retin-A night or rest night
+         ].filter(Boolean).join('; ') + ')';
        },
-       'Hygiene (Dental)',
-       dk => { const r = retinA(dk); return r && r.tonight ? 'Skincare (Cleanser, Retin-A, Moisturizer)' : 'Skincare (Cleanser, Moisturizer)'; }, // Retin-A night or rest night
-       'Haircare (Minoxidil)', // every night
-       'Visualize']
+       'Visualize / Read']
 };
 const ICON_CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.6 6.2 2.2 2.2 4.6-4.8"/></svg>';
 const ICON_CARET = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 2 3 3-3 3"/></svg>';
@@ -929,13 +911,15 @@ function renderFocus() {
   const done = !allDone && !!ticks[list[i]];
   const after = allDone ? -1 : list.findIndex((n, k) => k > i && !ticks[n]);
   const [big, detail] = allDone ? ['', ''] : splitStep(list[i]);
+  const parts = detail.includes(': ') ? detail.split('; ').map(p => { const j = p.indexOf(': '); return j > 0 ? [p.slice(0, j), p.slice(j + 2)] : ['', p]; }) : null; // 'Hair: …; Skin: …' -> rows
   const dots = list.map((n, k) => `<button class="fc-dot${ticks[n] ? ' on' : ''}${k === i ? ' cur' : ''}" data-fc-go="${k}" aria-label="${escHtml(n)}"></button>`).join('');
   const html = `<button class="fc-x" data-fc-close aria-label="Close">${ICON_X}</button>
     <div class="fc">
       <div class="fc-k">${escHtml(FOCUS_LISTS[focus.label] || focus.label)}</div>
       <div class="fc-dots">${dots}</div>
       <div class="fc-step">${allDone ? 'All done' : escHtml(big)}</div>
-      <div class="fc-sub">${allDone ? `${list.length} of ${list.length}` : `${detail ? `<b>${escHtml(detail)}</b> · ` : ''}Step ${i + 1} of ${list.length}${done ? ' · done' : ''}`}</div>
+      ${parts ? `<dl class="fc-parts">${parts.map(([k, v]) => `<dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd>`).join('')}</dl>` : ''}
+      <div class="fc-sub">${allDone ? `${list.length} of ${list.length}` : `${detail && !parts ? `<b>${escHtml(detail)}</b> · ` : ''}Step ${i + 1} of ${list.length}${done ? ' · done' : ''}`}</div>
       <button class="fc-btn${done || allDone ? ' is-done' : ''}" data-fc-check aria-label="${allDone ? 'Close' : done ? 'Undo' : 'Done'}">${ICON_FC_CHECK}</button>
       <div class="fc-then">${after >= 0 ? `Then <b>${escHtml(splitStep(list[after])[0])}</b>` : ''}</div>
     </div>`;
