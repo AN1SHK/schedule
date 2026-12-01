@@ -200,6 +200,10 @@ body { padding: 12px; padding-bottom: 40px; }
 .tl-item.done .tl-box svg { opacity: 1; }
 .tl-item.done .tl-txt { color: var(--text-tertiary); }
 .tl-row.past .tl-item { color: #B5B3AB; }
+.tl-opts { margin: 7px 0 2px; }
+.tl-opt { position: relative; padding: 4px 0 4px 13px; font-size: 12px; line-height: 16px; color: var(--text-secondary); } /* an option: small dot, plain text */
+.tl-opt::before { content: ''; position: absolute; left: 1px; top: 10px; width: 4px; height: 4px; border-radius: 50%; background: #C9C7BF; }
+.tl-row.past .tl-opt { color: #B5B3AB; }
 
 /* Focus card (tap MR): one step at a time, big and centered */
 body.fc-open { overflow: hidden; }
@@ -401,15 +405,15 @@ function gymDays(d) { return dayKey(d) < GYM_SWITCH ? [2, 4, 6] : [1, 3, 5]; }
 const DAY_AM = [ // sub = extra text in the small gray line
   { start: '5:00', end: '8:00', label: 'MR' },
   { start: '8:00', end: '12:00', label: 'Work' },
-  { start: '12:00', end: '13:00', label: 'Break' }, // lunch: tap for Eat, Hydrate, Supplements, Walk, NSDR / Nap
+  { start: '12:00', end: '13:00', label: 'Break' }, // lunch: tap for the options (Walk, Nap / NSDR, Cyclic Breathing)
   { start: '13:00', end: '16:00', label: 'Work' }
 ];
 const EVENING_GYM = [ // weekday gym days
   { start: '16:00', end: '17:30', label: 'Gym' },
   { start: '17:30', end: '20:00', label: 'Rest' }
 ];
-const EVENING_NOGYM = [ // weekdays without gym: 30m walk & NSDR after work, then rest
-  { start: '16:00', end: '16:30', label: 'Walk & NSDR' },
+const EVENING_NOGYM = [ // weekdays without gym: 30m walk after work, then rest
+  { start: '16:00', end: '16:30', label: 'Walk' },
   { start: '16:30', end: '20:00', label: 'Rest' }
 ];
 const WEEKEND_GYM = [ // a weekend gym day (Saturdays until Dec 5): gym at the usual 16:00
@@ -800,14 +804,9 @@ const MARK_INFO = {
 const CHECKLISTS = {
   // A detail like 'Hair: …; Skin: …' shows in the card as labelled rows; a plain detail stays one small line
   MR: ['Hydrate (1 L)',
-       dk => { // skip on the weekdays without gym (Wed & Fri until the gym switch on Dec 6, then Tue & Thu), walk otherwise
-         const dow = dk ? new Date(dk + 'T12:00:00').getDay() : 1;
-         const skip = !!dk && (dk < GYM_SWITCH ? [3, 5] : [2, 4]).includes(dow);
-         return `Exercise & Mobilize (${skip ? 'Skip' : 'Walk'}, Mobility)`;
-       },
-       'Exposure & Hygiene (Exposure: Cold; Skin: Cleanser, Moisturizer, Sunscreen)',
-       'Meditate (10 Minutes)', 'Gratitude', 'Visualize (10 Minutes)'],
-  Break: ['Eat, Hydrate, Supplements', 'Walk', 'NSDR / Nap'],
+       'Exercise & Mobilize',
+       'Exposure & Hygiene (Skin: Cleanser, Moisturizer, Sunscreen)',
+       'Meditate', 'Gratitude', 'Visualize (10 Minutes)'],
   NR: ['Prepare (Clothes, Bag, Devices, Schedule)',
        dk => { // tonight's shower: grooming, all hair washing (by day), Retin-A (by level)
          const d = dk ? new Date(dk + 'T12:00:00') : null, dow = d ? d.getDay() : -1, sh = SHAMPOO[dow], r = dk ? retinA(dk) : null;
@@ -815,7 +814,7 @@ const CHECKLISTS = {
            : d && gymDays(d).includes(dow) ? 'Water Rinse, Minoxidil' // workout day without shampoo
            : 'Minoxidil'; // every night
          return 'Shower & Hygiene (' + [
-           'Groom: Beard, Face, Nose, Body, Nails', // every night (Body = underarms, groin, legs)
+           'Groom: Beard, Face, Nose, Body, Groin, Nails', // every night (Body = underarms, legs)
            'Hair: ' + hair,
            'Skin: ' + (r && r.tonight ? 'Cleanser, Retin-A, Moisturizer' : 'Cleanser, Moisturizer') // Retin-A night or rest night
          ].filter(Boolean).join('; ') + ')';
@@ -879,7 +878,13 @@ function toggleListItem(label, idx) {
 }
 
 // Focus card: tap MR to do the routine one step at a time (big step name + check button)
-const FOCUS_LISTS = { MR: 'Morning routine', Break: 'Lunch break', NR: 'Night routine' };
+const FOCUS_LISTS = { MR: 'Morning routine', NR: 'Night routine' };
+// Options, not steps: tap Break or Rest to open a plain list under the row (nothing to tick)
+const OPTIONS = {
+  Break: ['Walk', 'Nap / NSDR', 'Cyclic Breathing'],
+  Rest: ['Nothing', 'Read', 'Movies, Shows, Documentaries, Podcasts', 'Basketball', 'Walk', 'Cars']
+};
+const optKey = b => `${b.label} ${Math.round(b.startT * 60)}`; // per block, so two Rest blocks open on their own
 const ICON_X = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>';
 const ICON_FC_CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2.6 6.2 2.2 2.2 4.6-4.8"/></svg>';
 let focus = null; // { label, idx } while the card is open; idx === list.length is the all-done screen
@@ -1026,6 +1031,13 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
       caret = `<span class="tl-caret">${ICON_CARET}</span>`;
       progress = ` · ${list.filter(n => ticks[n]).length}/${list.length}`;
       if (open) listHtml = `<div class="tl-list">${list.map((n, idx) => `<div class="tl-item${ticks[n] ? ' done' : ''}" data-list-item="${esc(b.label)}" data-idx="${idx}"><span class="tl-box">${ICON_CHECK}</span><span class="tl-txt">${esc(n)}</span></div>`).join('')}</div>`;
+    }
+    if (!list && OPTIONS[b.label]) { // Break / Rest: tap to show the options
+      const k = optKey(b), open = !!openLists[k];
+      listCls = ' has-list' + (open ? ' open' : '');
+      headAttr = ` data-list-toggle="${esc(k)}"`;
+      caret = `<span class="tl-caret">${ICON_CARET}</span>`;
+      if (open) listHtml = `<div class="tl-list tl-opts">${OPTIONS[b.label].map(n => `<div class="tl-opt">${esc(n)}</div>`).join('')}</div>`;
     }
     return `<div class="tl-row${state}${fillCls}${listCls}${isLast ? ' last' : ''}" style="min-height:${minH}px;${style}">
       <span class="tl-time">${formatTime(a)}</span>
