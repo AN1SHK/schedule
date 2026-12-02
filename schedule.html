@@ -8,7 +8,9 @@
 <meta name="apple-mobile-web-app-title" content="Schedule">
 <title>Schedule</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='42' fill='none' stroke='%231F1E1C' stroke-width='7' stroke-opacity='0.85'/><line x1='50' y1='50' x2='50' y2='12' stroke='%231F1E1C' stroke-width='7' stroke-linecap='round' stroke-opacity='0.85'/><line x1='50' y1='50' x2='77' y2='68' stroke='%231D9E75' stroke-width='7' stroke-linecap='round'/><circle cx='50' cy='50' r='5' fill='%231F1E1C' stroke-opacity='0.85'/></svg>">
-<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='42' fill='none' stroke='%231F1E1C' stroke-width='7' stroke-opacity='0.85'/><line x1='50' y1='50' x2='50' y2='12' stroke='%231F1E1C' stroke-width='7' stroke-linecap='round' stroke-opacity='0.85'/><line x1='50' y1='50' x2='77' y2='68' stroke='%231D9E75' stroke-width='7' stroke-linecap='round'/><circle cx='50' cy='50' r='5' fill='%231F1E1C'/></svg>">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
+<meta name="theme-color" content="#F5F4EF">
 <style>
 :root {
   --bg: #F5F4EF;
@@ -1085,6 +1087,28 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
   }
 }
 
+// For the iPhone widget: the next two weeks of blocks and markers as exact times, saved at plan/ (only when it changes)
+let planCheckedAt = 0;
+function publishPlan() {
+  if (Date.now() - planCheckedAt < 60000) return; // check at most once a minute
+  planCheckedAt = Date.now();
+  const base = new Date(); base.setHours(0, 0, 0, 0);
+  const items = [];
+  for (let i = -1; i < 14; i++) { // from yesterday, so last night's sleep is covered
+    const d = new Date(base); d.setDate(base.getDate() + i);
+    const at = hm => { const t = new Date(d); t.setHours(0, Math.round(parseTime(hm) * 60), 0, 0); return t.getTime(); }; // '29:00' = 5:00 next day
+    dayBlocks(d).forEach(b => items.push({ l: b.label, s: at(b.start), e: at(b.end) }));
+    DAY_MARKS.forEach(m => items.push({ l: MARK_INFO[m.kind].text, s: at(m.time), m: 1 }));
+  }
+  items.sort((a, b) => a.s - b.s || (a.m || 0) - (b.m || 0));
+  const json = JSON.stringify(items);
+  let sent = null;
+  try { sent = localStorage.getItem('planSent'); } catch (e) {}
+  if (json === sent) return;
+  set(ref(db, 'plan'), { updated: new Date().toISOString(), items })
+    .then(() => { try { localStorage.setItem('planSent', json); } catch (e) {} })
+    .catch(() => {});
+}
 function render() {
   const d = dateFromNum(cur);
   const key = dayKey(d);
@@ -1134,6 +1158,7 @@ function render() {
 
   renderTimeline('timeline-all', allBlocks, nowTime, key);
   renderFocus();
+  publishPlan();
 }
 
 setInterval(render, 10000);
