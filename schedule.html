@@ -398,16 +398,20 @@ const MIN_BLOCK_HEIGHT = 36;
 
 // Pomodoro: 25min work / 5min break, repeating
 
-// Day plan. Mon-Fri: MR 5-8, Work 8-12, lunch Break 12-1, Work 1-4; the evening depends on gym day or not.
+// Day plan. Mon-Fri: MR 5-7:30, Walk 7:30-8, Work 8-12, Walk 12-1, Work 1-4; the evening depends on gym day or not.
 // Gym days (Tue/Thu/Sat until Dec 5, then Mon/Wed/Fri) -> Gym 16:00-17:30, then Rest until NR. Other weekdays -> Walk & NSDR 16:00-16:30, then Rest. Weekends: no work.
 // Every day: markers at 18:00 (last meal & drink) and 19:00 (lights & devices off), NR 20-21, Sleep 21:00-5:00.
 // Gym days change on Sun 2026-12-06: Tue, Thu, Sat before it; Mon, Wed, Fri from then on (0 = Sun ... 6 = Sat)
 const GYM_SWITCH = '2026-12-06';
 function gymDays(d) { return dayKey(d) < GYM_SWITCH ? [2, 4, 6] : [1, 3, 5]; }
-const DAY_AM = [ // sub = extra text in the small gray line
-  { start: '5:00', end: '8:00', label: 'MR' },
+const MORNING = [ // every day: MR, then a 30m walk before 8:00
+  { start: '5:00', end: '7:30', label: 'MR' },
+  { start: '7:30', end: '8:00', label: 'Walk' }
+];
+const DAY_AM = [ // weekdays; sub = extra text in the small gray line
+  ...MORNING,
   { start: '8:00', end: '12:00', label: 'Work' },
-  { start: '12:00', end: '13:00', label: 'Break' }, // lunch: tap for the options (Walk, Nap / NSDR, Cyclic Breathing)
+  { start: '12:00', end: '13:00', label: 'Walk' }, // lunch break: a 1h walk
   { start: '13:00', end: '16:00', label: 'Work' }
 ];
 const EVENING_GYM = [ // gym days: gym at 4, shower after, then rest
@@ -420,13 +424,13 @@ const EVENING_NOGYM = [ // days without gym (weekends too): 30m walk at 4, showe
   { start: '16:30', end: '17:00', label: 'Shower' },
   { start: '17:00', end: '20:00', label: 'Rest' }
 ];
-const WEEKEND_GYM = [ // a weekend gym day (Saturdays until Dec 5): MR, rest, then the gym evening
-  { start: '5:00', end: '8:00', label: 'MR' },
+const WEEKEND_GYM = [ // a weekend gym day (Saturdays until Dec 5): morning, rest, then the gym evening
+  ...MORNING,
   { start: '8:00', end: '16:00', label: 'Rest' },
   ...EVENING_GYM
 ];
-const WEEKEND_DAY = [ // Saturday & Sunday without gym: MR, rest, then the walk evening
-  { start: '5:00', end: '8:00', label: 'MR' },
+const WEEKEND_DAY = [ // Saturday & Sunday without gym: morning, rest, then the walk evening
+  ...MORNING,
   { start: '8:00', end: '16:00', label: 'Rest' },
   ...EVENING_NOGYM
 ];
@@ -882,9 +886,8 @@ function toggleListItem(label, idx) {
 
 // Focus card: tap MR to do the routine one step at a time (big step name + check button)
 const FOCUS_LISTS = { MR: 'Morning routine', NR: 'Night routine', Shower: 'Shower' };
-// Options, not steps: tap Break or Rest to open a plain list under the row (nothing to tick)
+// Options, not steps: tap Rest to open a plain list under the row (nothing to tick)
 const OPTIONS = {
-  Break: ['Walk', 'Nap / NSDR', 'Cyclic Breathing'],
   Rest: ['Nothing', 'Read', 'Movies, Shows, Documentaries, Podcasts', 'Basketball', 'Walk', 'Cars']
 };
 const optKey = b => `${b.label} ${Math.round(b.startT * 60)}`; // per block, so two Rest blocks open on their own
@@ -1042,7 +1045,7 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
       progress = list.length === 1 ? (ticks[list[0]] ? ' · done' : '') : ` · ${list.filter(n => ticks[n]).length}/${list.length}`; // one step: just 'done'
       if (open) listHtml = `<div class="tl-list">${list.map((n, idx) => `<div class="tl-item${ticks[n] ? ' done' : ''}" data-list-item="${esc(b.label)}" data-idx="${idx}"><span class="tl-box">${ICON_CHECK}</span><span class="tl-txt">${esc(n)}</span></div>`).join('')}</div>`;
     }
-    if (!list && OPTIONS[b.label]) { // Break / Rest: tap to show the options
+    if (!list && OPTIONS[b.label]) { // Rest: tap to show the options
       const k = optKey(b), open = !!openLists[k];
       listCls = ' has-list' + (open ? ' open' : '');
       headAttr = ` data-list-toggle="${esc(k)}"`;
