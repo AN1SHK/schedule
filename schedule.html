@@ -410,23 +410,25 @@ const DAY_AM = [ // sub = extra text in the small gray line
   { start: '12:00', end: '13:00', label: 'Break' }, // lunch: tap for the options (Walk, Nap / NSDR, Cyclic Breathing)
   { start: '13:00', end: '16:00', label: 'Work' }
 ];
-const EVENING_GYM = [ // weekday gym days
+const EVENING_GYM = [ // gym days: gym at 4, shower after, then rest
   { start: '16:00', end: '17:30', label: 'Gym' },
-  { start: '17:30', end: '20:00', label: 'Rest' }
+  { start: '17:30', end: '18:00', label: 'Shower' }, // tap for grooming, hair, skin
+  { start: '18:00', end: '20:00', label: 'Rest' }
 ];
-const EVENING_NOGYM = [ // weekdays without gym: 30m walk after work, then rest
+const EVENING_NOGYM = [ // days without gym (weekends too): 30m walk at 4, shower after, then rest
   { start: '16:00', end: '16:30', label: 'Walk' },
-  { start: '16:30', end: '20:00', label: 'Rest' }
+  { start: '16:30', end: '17:00', label: 'Shower' },
+  { start: '17:00', end: '20:00', label: 'Rest' }
 ];
-const WEEKEND_GYM = [ // a weekend gym day (Saturdays until Dec 5): gym at the usual 16:00
+const WEEKEND_GYM = [ // a weekend gym day (Saturdays until Dec 5): MR, rest, then the gym evening
   { start: '5:00', end: '8:00', label: 'MR' },
   { start: '8:00', end: '16:00', label: 'Rest' },
-  { start: '16:00', end: '17:30', label: 'Gym' },
-  { start: '17:30', end: '20:00', label: 'Rest' }
+  ...EVENING_GYM
 ];
-const WEEKEND_DAY = [ // Saturday & Sunday: MR, then rest all day
+const WEEKEND_DAY = [ // Saturday & Sunday without gym: MR, rest, then the walk evening
   { start: '5:00', end: '8:00', label: 'MR' },
-  { start: '8:00', end: '20:00', label: 'Rest' }
+  { start: '8:00', end: '16:00', label: 'Rest' },
+  ...EVENING_NOGYM
 ];
 const DAY_PM = [ // every day
   { start: '20:00', end: '21:00', label: 'NR' },
@@ -809,8 +811,8 @@ const CHECKLISTS = {
        'Exercise & Mobilize',
        'Exposure & Hygiene (Skin: Cleanser, Moisturizer, Sunscreen)',
        'Meditate', 'Gratitude', 'Visualize (10 Minutes)'],
-  NR: ['Prepare (Clothes, Bag, Devices, Schedule)',
-       dk => { // tonight's shower: grooming, all hair washing (by day), Retin-A (by level)
+  NR: ['Prepare (Clothes, Bag, Devices, Schedule)', 'Visualize / Read'],
+  Shower: [dk => { // after gym or the walk: grooming, all hair washing (by day), Retin-A (by level)
          const d = dk ? new Date(dk + 'T12:00:00') : null, dow = d ? d.getDay() : -1, sh = SHAMPOO[dow], r = dk ? retinA(dk) : null;
          const hair = sh ? `${sh} Shampoo, Conditioner, Minoxidil`
            : d && gymDays(d).includes(dow) ? 'Water Rinse, Minoxidil' // workout day without shampoo
@@ -820,8 +822,7 @@ const CHECKLISTS = {
            'Hair: ' + hair,
            'Skin: ' + (r && r.tonight ? 'Cleanser, Retin-A, Moisturizer' : 'Cleanser, Moisturizer') // Retin-A night or rest night
          ].filter(Boolean).join('; ') + ')';
-       },
-       'Visualize', 'Read']
+       }]
 };
 const ICON_CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.6 6.2 2.2 2.2 4.6-4.8"/></svg>';
 const ICON_CARET = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 2 3 3-3 3"/></svg>';
@@ -880,7 +881,7 @@ function toggleListItem(label, idx) {
 }
 
 // Focus card: tap MR to do the routine one step at a time (big step name + check button)
-const FOCUS_LISTS = { MR: 'Morning routine', NR: 'Night routine' };
+const FOCUS_LISTS = { MR: 'Morning routine', NR: 'Night routine', Shower: 'Shower' };
 // Options, not steps: tap Break or Rest to open a plain list under the row (nothing to tick)
 const OPTIONS = {
   Break: ['Walk', 'Nap / NSDR', 'Cyclic Breathing'],
@@ -898,7 +899,7 @@ function firstOpenStep(label) {
   return i < 0 ? list.length : i;
 }
 function openFocus(label) {
-  focus = { label, idx: firstOpenStep(label) };
+  focus = { label, idx: checklistFor(label, listDayKey).length === 1 ? 0 : firstOpenStep(label) }; // one step: always show it
   document.body.classList.add('fc-open');
   renderFocus();
 }
@@ -923,10 +924,12 @@ function renderFocus() {
   const html = `<button class="fc-x" data-fc-close aria-label="Close">${ICON_X}</button>
     <div class="fc">
       <div class="fc-k">${escHtml(FOCUS_LISTS[focus.label] || focus.label)}</div>
-      <div class="fc-dots">${dots}</div>
+      <div class="fc-dots">${list.length > 1 ? dots : ''}</div>
       <div class="fc-step">${allDone ? 'All done' : escHtml(big)}</div>
       ${parts ? `<dl class="fc-parts">${parts.map(([k, v]) => `<dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd>`).join('')}</dl>` : ''}
-      <div class="fc-sub">${allDone ? `${list.length} of ${list.length}` : `${detail && !parts ? `<b>${escHtml(detail)}</b> · ` : ''}Step ${i + 1} of ${list.length}${done ? ' · done' : ''}`}</div>
+      <div class="fc-sub">${allDone ? `${list.length} of ${list.length}`
+        : list.length === 1 ? (detail && !parts ? `<b>${escHtml(detail)}</b>` : '') + (done ? (detail && !parts ? ' · ' : '') + 'Done' : '')
+        : `${detail && !parts ? `<b>${escHtml(detail)}</b> · ` : ''}Step ${i + 1} of ${list.length}${done ? ' · done' : ''}`}</div>
       <button class="fc-btn${done || allDone ? ' is-done' : ''}" data-fc-check aria-label="${allDone ? 'Close' : done ? 'Undo' : 'Done'}">${ICON_FC_CHECK}</button>
       <div class="fc-then">${after >= 0 ? `Then <b>${escHtml(splitStep(list[after])[0])}</b>` : ''}</div>
     </div>`;
@@ -949,6 +952,11 @@ document.addEventListener('click', e => {
   const cur = focus.idx;
   const wasDone = !!listTicks(listDayKey, focus.label)[list[cur]];
   toggleListItem(focus.label, cur); // saves and redraws
+  if (list.length === 1) { // one step: show the tick, then close
+    renderFocus();
+    if (!wasDone) { const f = focus; setTimeout(() => { if (focus === f) closeFocus(); }, 300); }
+    return;
+  }
   if (!wasDone) { // ticked: move on to the next step that isn't done
     const ticks = listTicks(listDayKey, focus.label);
     const nxt = list.findIndex((n, k) => k > cur && !ticks[n]);
@@ -1031,7 +1039,7 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
       listCls = ' has-list' + (open ? ' open' : '');
       headAttr = ` data-list-toggle="${esc(b.label)}"`;
       caret = `<span class="tl-caret">${ICON_CARET}</span>`;
-      progress = ` · ${list.filter(n => ticks[n]).length}/${list.length}`;
+      progress = list.length === 1 ? (ticks[list[0]] ? ' · done' : '') : ` · ${list.filter(n => ticks[n]).length}/${list.length}`; // one step: just 'done'
       if (open) listHtml = `<div class="tl-list">${list.map((n, idx) => `<div class="tl-item${ticks[n] ? ' done' : ''}" data-list-item="${esc(b.label)}" data-idx="${idx}"><span class="tl-box">${ICON_CHECK}</span><span class="tl-txt">${esc(n)}</span></div>`).join('')}</div>`;
     }
     if (!list && OPTIONS[b.label]) { // Break / Rest: tap to show the options
