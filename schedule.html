@@ -804,13 +804,11 @@ function fmtDur(a, b) {
 // Same every day. A mark that lands on a block's start shows as a tag on that block;
 // one that lands mid-block gets its own spot on the rail.
 // Eating window: a bracket down the left side of the times (null to hide)
-const EAT_WINDOW = { start: '12:00', end: '19:00', labels: [], meals: [ // eat 12–7: three meals on a line left of the times, ending at the 19:00 cutoff (null = off)
+const EAT_WINDOW = { start: '12:00', end: '17:30', labels: [], meals: [ // lunch and dinner on a line left of the times, from lunch to dinner (null = off)
   { name: 'Lunch', time: '12:00', note: ['+ Supplements', '+ Walk 30m'] }, // notes: small lines under the time
   { name: 'Dinner', time: '17:30', note: ['+ Walk 30m'] }
 ] };
-const DAY_MARKS = [ // every day: quiet markers on the timeline
-  { time: '19:00', kind: 'meal' }, // last meal & drink: 3 hours before sleep (22:00)
-  { time: '20:00', kind: 'lights' } // lights & devices off: 2 hours before sleep
+const DAY_MARKS = [ // every day: quiet markers on the timeline (none now: last meal & drink removed, lights & devices off is NR's first step)
 ];
 const ICON_MAIL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.8"/><path d="m2.8 4.8 5.2 4 5.2-4"/></svg>';
 const ICON_MEAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.8v4a1.6 1.6 0 0 0 3.2 0v-4M5.6 1.8v12.4M11.8 14.2V1.8c-1.6.9-2.6 2.6-2.6 4.8v2.6h2.6"/></svg>';
@@ -826,7 +824,8 @@ const CHECKLISTS = {
   MR: ['Hydrate', 'Meditate', 'Gratitude',
        'Hygiene (Skin: Cleanser, Moisturizer, Sunscreen)', // morning skincare as a labelled row
        'Walk (30 Minutes)'],
-  NR: ['Prepare (Clothes, Bag, Devices, Schedule)',
+  NR: ['Lights & Devices Off',
+       'Prepare (Clothes, Bag, Devices, Schedule)',
        dk => { // grooming every night, hair washing by day, Minoxidil, skincare (Retin-A by level)
          const c = nightCare(dk);
          return 'Shower & Hygiene (' + ['Groom: ' + c.groom.join(', '), 'Hair: ' + c.hair.join(', '), 'Skin: ' + c.skin.join(', ')].join('; ') + ')';
