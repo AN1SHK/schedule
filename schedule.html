@@ -411,29 +411,27 @@ const DAY_AM = [ // weekdays; sub = extra text in the small gray line
   ...MORNING,
   { start: '8:00', end: '16:00', label: 'Work' } // one block; lunch and the walks show on the meal line
 ];
-const EVENING_GYM = [ // gym days: gym at 4, shower after, then rest
+const EVENING_GYM = [ // gym days: gym at 4, then rest
   { start: '16:00', end: '17:30', label: 'Gym' },
-  { start: '17:30', end: '18:00', label: 'Shower' }, // tap for grooming, hair, skin
-  { start: '18:00', end: '21:30', label: 'Rest' }
+  { start: '17:30', end: '21:00', label: 'Rest' }
 ];
-const EVENING_SKIP = [ // days without gym, except Sunday: 30m skip at 4, shower after, then rest
+const EVENING_SKIP = [ // days without gym, except Sunday: 30m skip at 4, then rest
   { start: '16:00', end: '16:30', label: 'Skip' },
-  { start: '16:30', end: '17:00', label: 'Shower' },
-  { start: '17:00', end: '21:30', label: 'Rest' }
+  { start: '16:30', end: '21:00', label: 'Rest' }
 ];
-const EVENING_NOGYM = [ // Sunday: shower at 4, then rest
-  { start: '16:00', end: '16:30', label: 'Shower' },
-  { start: '16:30', end: '21:30', label: 'Rest' }
-];
-const WEEKEND_AM = [ // Saturday & Sunday: MR, then rest until the evening
+const WEEKEND_AM = [ // Saturday: MR, then rest until the evening
   ...MORNING,
   { start: '8:00', end: '16:00', label: 'Rest' }
 ];
+const SUNDAY = [ // MR, then rest all day
+  ...MORNING,
+  { start: '8:00', end: '21:00', label: 'Rest' }
+];
 const DAY_PM = [ // every day
-  { start: '21:30', end: '22:00', label: 'NR' }, // 30m
+  { start: '21:00', end: '22:00', label: 'NR' }, // 1h: the shower is its first step
   { start: '22:00', end: '29:00', label: 'Sleep', displayEnd: '5:00', capHeight: true }
 ];
-const FIXED_BLOCKS = [...DAY_AM, ...EVENING_NOGYM, ...DAY_PM]; // default (non-gym) day
+const FIXED_BLOCKS = [...DAY_AM, ...EVENING_SKIP, ...DAY_PM]; // default (non-gym) day
 
 function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 function dayNum(d) { const ref = new Date(2026,0,1); const day = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((day - ref) / 86400000); } // calendar-day count, safe across daylight saving
@@ -531,8 +529,8 @@ function mealRoom(t0, t1) {
 }
 function dayBlocks(d) {
   const dow = d.getDay(), gym = gymDays(d).includes(dow);
-  const evening = gym ? EVENING_GYM : dow === 0 ? EVENING_NOGYM : EVENING_SKIP; // gym, else skip (Sunday: walk)
-  return [...((dow === 0 || dow === 6) ? WEEKEND_AM : DAY_AM), ...evening, ...DAY_PM]; // weekends: no work
+  if (dow === 0 && !gym) return [...SUNDAY, ...DAY_PM]; // Sunday: rest
+  return [...(dow === 6 || dow === 0 ? WEEKEND_AM : DAY_AM), ...(gym ? EVENING_GYM : EVENING_SKIP), ...DAY_PM]; // weekends: no work
 }
 function getAmExerciseTag(d) {
   const n = EX_AM_CYCLE.length;
@@ -821,18 +819,19 @@ const CHECKLISTS = {
   MR: ['Hydrate', 'Meditate', 'Gratitude',
        'Hygiene (Skin: Cleanser, Moisturizer, Sunscreen)', // morning skincare as a labelled row
        'Walk (30 Minutes)'],
-  NR: ['Prepare (Clothes, Bag, Devices, Schedule)', 'Hygiene', 'Visualize'],
-  Shower: [dk => { // after gym or the walk: grooming, all hair washing (by day), Retin-A (by level)
+  NR: ['Prepare (Clothes, Bag, Devices, Schedule)',
+       dk => { // grooming every night, hair washing by day, Minoxidil, skincare (Retin-A by level)
          const d = dk ? new Date(dk + 'T12:00:00') : null, dow = d ? d.getDay() : -1, sh = SHAMPOO[dow], r = dk ? retinA(dk) : null;
          const hair = sh ? `${sh} Shampoo, Conditioner, Minoxidil`
            : d && gymDays(d).includes(dow) ? 'Water Rinse, Minoxidil' // workout day without shampoo
            : 'Minoxidil'; // every night
          return 'Shower & Hygiene (' + [
-           'Groom: Beard, Face, Nose, Body, Groin, Nails', // every night (Body = underarms, legs)
+           'Groom: Beard, Face, Nose, Body, Groin, Nails', // Body = underarms, legs
            'Hair: ' + hair,
            'Skin: ' + (r && r.tonight ? 'Cleanser, Retin-A, Moisturizer' : 'Cleanser, Moisturizer') // Retin-A night or rest night
-         ].filter(Boolean).join('; ') + ')';
-       }]
+         ].join('; ') + ')';
+       },
+       'Visualize']
 };
 const ICON_CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.6 6.2 2.2 2.2 4.6-4.8"/></svg>';
 const ICON_CARET = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 2 3 3-3 3"/></svg>';
@@ -891,7 +890,7 @@ function toggleListItem(label, idx) {
 }
 
 // Focus card: tap MR to do the routine one step at a time (big step name + check button)
-const FOCUS_LISTS = { MR: 'Morning routine', NR: 'Night routine', Shower: 'Shower' };
+const FOCUS_LISTS = { MR: 'Morning routine', NR: 'Night routine' };
 // Options, not steps: tap Rest to open a plain list under the row (nothing to tick)
 const OPTIONS = {
   Rest: ['Nothing', 'Read', 'Movies, Shows, Documentaries, Podcasts', 'Basketball', 'Walk', 'Cars']
