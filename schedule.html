@@ -229,6 +229,13 @@ body.fc-open { overflow: hidden; }
 .fc-parts dt { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); line-height: 18px; text-align: right; }
 .fc-parts dd { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--text-secondary); }
 .fc-parts + .fc-sub { margin-top: 14px; }
+.hyg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 330px; margin: 8px auto 0; text-align: center; } /* day card: GROOM Tonight · HAIR Brown Shampoo · SKIN Retin-A */
+.hyg-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hyg-k { font-size: 8.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
+.hyg-v { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hyg-v.on { color: var(--text-primary); font-weight: 500; }
+.hyg.done .hyg-v { color: var(--text-tertiary); font-weight: 400; }
+@media (max-width: 370px) { .hyg-v { font-size: 11px; } }
 .fc-wrap .fc-btn { margin: 44px auto 0; width: 66px; height: 66px; border-radius: 50%; background: #1E293B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(30,41,59,0.18); transition: transform 0.1s; }
 .fc-wrap .fc-btn:active { transform: scale(0.94); }
 .fc-wrap .fc-btn.is-done { background: transparent; color: #1E293B; box-shadow: inset 0 0 0 1.5px #1E293B; }
@@ -286,6 +293,7 @@ body.fc-open { overflow: hidden; }
     </div>
   </div>
   <div class="now-banner-wrap" id="now-banner-wrap"></div>
+  <div class="hyg-wrap" id="hyg-wrap"></div>
 
   <div class="timeline-wrap">
     <div class="board-row">
@@ -821,15 +829,8 @@ const CHECKLISTS = {
        'Walk (30 Minutes)'],
   NR: ['Prepare (Clothes, Bag, Devices, Schedule)',
        dk => { // grooming every night, hair washing by day, Minoxidil, skincare (Retin-A by level)
-         const d = dk ? new Date(dk + 'T12:00:00') : null, dow = d ? d.getDay() : -1, sh = SHAMPOO[dow], r = dk ? retinA(dk) : null;
-         const hair = sh ? `${sh} Shampoo, Conditioner, Minoxidil`
-           : d && gymDays(d).includes(dow) ? 'Water Rinse, Minoxidil' // workout day without shampoo
-           : 'Minoxidil'; // every night
-         return 'Shower & Hygiene (' + [
-           'Groom: Beard, Face, Nose, Body, Groin, Nails', // Body = underarms, legs
-           'Hair: ' + hair,
-           'Skin: ' + (r && r.tonight ? 'Cleanser, Retin-A, Moisturizer' : 'Cleanser, Moisturizer') // Retin-A night or rest night
-         ].join('; ') + ')';
+         const c = nightCare(dk);
+         return 'Shower & Hygiene (' + ['Groom: ' + c.groom.join(', '), 'Hair: ' + c.hair.join(', '), 'Skin: ' + c.skin.join(', ')].join('; ') + ')';
        },
        'Visualize']
 };
@@ -856,6 +857,16 @@ const RETIN_A = {
     { fromWeek: 13, nights: [0, 1, 2, 3, 4, 5, 6] } // Level 5, week 13+: every night
   ]
 };
+function nightCare(dk) { // tonight's Groom / Hair / Skin (NR shower); the NR step and the day card both read this
+  const d = dk ? new Date(dk + 'T12:00:00') : null, dow = d ? d.getDay() : -1, sh = SHAMPOO[dow], r = dk ? retinA(dk) : null;
+  const rinse = !sh && !!d && gymDays(d).includes(dow), ra = !!(r && r.tonight); // rinse: workout day without shampoo
+  return {
+    groom: ['Beard', 'Face', 'Nose', 'Body', 'Groin', 'Nails'], // Body = underarms, legs
+    hair: sh ? [`${sh} Shampoo`, 'Conditioner', 'Minoxidil'] : rinse ? ['Water Rinse', 'Minoxidil'] : ['Minoxidil'], // Minoxidil every night
+    skin: ra ? ['Cleanser', 'Retin-A', 'Moisturizer'] : ['Cleanser', 'Moisturizer'], // Retin-A night or rest night
+    wash: !!sh || rinse, retinA: ra
+  };
+}
 function retinA(dk) { // -> { level, week, tonight } for that day, or null before the start
   if (!dk) return null;
   const d = new Date(dk + 'T12:00:00'), s = new Date(RETIN_A.start + 'T12:00:00');
@@ -900,6 +911,7 @@ const ICON_X = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strok
 const ICON_FC_CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2.6 6.2 2.2 2.2 4.6-4.8"/></svg>';
 let focus = null; // { label, idx } while the card is open; idx === list.length is the all-done screen
 const splitStep = n => { const m = String(n).match(/^(.*?)\s*\(([^)]+)\)\s*$/); return m ? [m[1], m[2]] : [String(n), '']; }; // 'Hydrate (750 mL)' -> ['Hydrate', '750 mL']
+const stepParts = detail => detail.includes(': ') ? detail.split('; ').map(p => { const j = p.indexOf(': '); return j > 0 ? [p.slice(0, j), p.slice(j + 2)] : ['', p]; }) : null; // 'Hair: …; Skin: …' -> [['Hair', '…'], ['Skin', '…']]
 const escHtml = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function firstOpenStep(label) {
   const list = checklistFor(label, listDayKey), ticks = listTicks(listDayKey, label);
@@ -917,6 +929,15 @@ function closeFocus() {
   const el = document.getElementById('focus-card');
   if (el) el.remove();
 }
+// Day card under the date: one short word each for tonight's Groom / Hair / Skin (full lists are in the NR card)
+function hygHtml(dk) {
+  const c = nightCare(dk);
+  const step = checklistFor('NR', dk).find(n => n.startsWith('Shower & Hygiene'));
+  const done = !!(step && listTicks(dk, 'NR')[step]); // greys out once Shower & Hygiene is ticked
+  const cells = [['Groom', 'Tonight', false], ['Hair', c.hair[0], c.wash], ['Skin', c.retinA ? 'Retin-A' : 'No Retin-A', c.retinA]];
+  return `<div class="hyg${done ? ' done' : ''}">${cells.map(([k, v, on]) =>
+    `<div class="hyg-c"><span class="hyg-k">${k}</span><span class="hyg-v${on ? ' on' : ''}">${escHtml(v)}</span></div>`).join('')}</div>`;
+}
 function renderFocus() {
   if (!focus) return;
   const list = checklistFor(focus.label, listDayKey);
@@ -927,7 +948,7 @@ function renderFocus() {
   const done = !allDone && !!ticks[list[i]];
   const after = allDone ? -1 : list.findIndex((n, k) => k > i && !ticks[n]);
   const [big, detail] = allDone ? ['', ''] : splitStep(list[i]);
-  const parts = detail.includes(': ') ? detail.split('; ').map(p => { const j = p.indexOf(': '); return j > 0 ? [p.slice(0, j), p.slice(j + 2)] : ['', p]; }) : null; // 'Hair: …; Skin: …' -> rows
+  const parts = stepParts(detail); // 'Hair: …; Skin: …' -> rows
   const dots = list.map((n, k) => `<button class="fc-dot${ticks[n] ? ' on' : ''}${k === i ? ' cur' : ''}" data-fc-go="${k}" aria-label="${escHtml(n)}"></button>`).join('');
   const html = `<button class="fc-x" data-fc-close aria-label="Close">${ICON_X}</button>
     <div class="fc">
@@ -1149,6 +1170,8 @@ function render() {
   if (nowBanner) nowBanner.innerHTML = '';
 
   renderTimeline('timeline-all', allBlocks, nowTime, key);
+  const hyg = document.getElementById('hyg-wrap');
+  if (hyg) hyg.innerHTML = hygHtml(key);
   renderFocus();
 }
 
