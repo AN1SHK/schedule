@@ -233,7 +233,6 @@ body.fc-open { overflow: hidden; }
 .hyg-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hyg-k { font-size: 8.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
 .hyg-v { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hyg-v.on { color: var(--text-primary); font-weight: 500; }
 .hyg.done .hyg-v { color: var(--text-tertiary); font-weight: 400; }
 @media (max-width: 370px) { .hyg-v { font-size: 11px; } }
 .fc-wrap .fc-btn { margin: 44px auto 0; width: 66px; height: 66px; border-radius: 50%; background: #1E293B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(30,41,59,0.18); transition: transform 0.1s; }
@@ -862,7 +861,7 @@ function nightCare(dk) { // tonight's Groom / Hair / Skin (NR shower); the NR st
     groom: ['Beard', 'Face', 'Nose', 'Body', 'Groin', 'Nails'], // Body = underarms, legs
     hair: sh ? [`${sh} Shampoo`, 'Conditioner', 'Minoxidil'] : rinse ? ['Water Rinse', 'Minoxidil'] : ['Minoxidil'], // Minoxidil every night
     skin: ra ? ['Cleanser', 'Retin-A', 'Moisturizer'] : ['Cleanser', 'Moisturizer'], // Retin-A night or rest night
-    wash: !!sh || rinse, retinA: ra
+    retinA: ra
   };
 }
 function retinA(dk) { // -> { level, week, tonight } for that day, or null before the start
@@ -932,9 +931,9 @@ function hygHtml(dk) {
   const c = nightCare(dk);
   const step = checklistFor('NR', dk).find(n => n.startsWith('Shower & Hygiene'));
   const done = !!(step && listTicks(dk, 'NR')[step]); // greys out once Shower & Hygiene is ticked
-  const cells = [['Groom', 'Tonight', false], ['Hair', c.hair[0], c.wash], ['Skin', c.retinA ? 'Retin-A' : 'No Retin-A', c.retinA]];
-  return `<div class="hyg${done ? ' done' : ''}">${cells.map(([k, v, on]) =>
-    `<div class="hyg-c"><span class="hyg-k">${k}</span><span class="hyg-v${on ? ' on' : ''}">${escHtml(v)}</span></div>`).join('')}</div>`;
+  const cells = [['Groom', 'Tonight'], ['Hair', c.hair[0]], ['Skin', c.retinA ? 'Retin-A' : 'No Retin-A']]; // all plain, nothing emphasized
+  return `<div class="hyg${done ? ' done' : ''}">${cells.map(([k, v]) =>
+    `<div class="hyg-c"><span class="hyg-k">${k}</span><span class="hyg-v">${escHtml(v)}</span></div>`).join('')}</div>`;
 }
 function renderFocus() {
   if (!focus) return;
