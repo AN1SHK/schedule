@@ -899,10 +899,8 @@ function toggleListItem(label, idx) {
 
 // Focus card: tap MR to do the routine one step at a time (big step name + check button)
 const FOCUS_LISTS = { MR: 'Morning routine', NR: 'Night routine' };
-// Options, not steps: tap Rest to open a plain list under the row (nothing to tick)
-const OPTIONS = {
-  Rest: ['Nothing', 'Read', 'Movies, Shows, Documentaries, Podcasts', 'Basketball', 'Walk', 'Cars']
-};
+// Options, not steps: a block named here opens a plain list under its row (nothing to tick). Rest's list was removed 2026-12-06.
+const OPTIONS = {};
 const optKey = b => `${b.label} ${Math.round(b.startT * 60)}`; // per block, so two Rest blocks open on their own
 const ICON_X = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>';
 const ICON_FC_CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2.6 6.2 2.2 2.2 4.6-4.8"/></svg>';
