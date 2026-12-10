@@ -234,7 +234,6 @@ body.fc-open { overflow: hidden; }
 .one-v { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--text-primary); overflow-wrap: anywhere; }
 .one-v.empty { font-weight: 400; color: var(--text-tertiary); }
 .one-in { display: block; width: 100%; margin: 1px 0 0; padding: 2px 0 3px; border: 0; border-bottom: 1px solid var(--border-strong); border-radius: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 500; text-align: center; color: var(--text-primary); outline: none; -webkit-appearance: none; }
-.one-q { display: block; margin-top: 7px; font-size: 11px; line-height: 1.35; color: var(--text-tertiary); } /* the focusing question, shown while typing */
 .one-wrap:not(:empty) + .hyg-wrap .hyg { margin-top: 14px; }
 .hyg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 330px; margin: 8px auto 0; text-align: center; } /* day card: GROOM Tonight · HAIR Brown Shampoo · SKIN Retin-A */
 .hyg-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -958,7 +957,7 @@ function editOne(box) {
   if (oneEditing || !shown || !box.isConnected) return;
   const dk = box.dataset.one, before = (fbCache.onething || {})[dk] || '';
   oneEditing = dk;
-  shown.outerHTML = `<input class="one-in" maxlength="120" enterkeyhint="done" autocomplete="off" value="${escHtml(before)}"><span class="one-q">What's the one thing that makes everything else easier or unnecessary?</span>`; // Gary Keller's focusing question, shortened
+  shown.outerHTML = `<input class="one-in" maxlength="120" enterkeyhint="done" autocomplete="off" value="${escHtml(before)}">`; // no placeholder text
   const inp = box.querySelector('.one-in');
   const finish = save => {
     if (oneEditing !== dk) return;
