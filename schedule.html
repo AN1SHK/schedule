@@ -229,7 +229,7 @@ body.fc-open { overflow: hidden; }
 .fc-parts dt { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); line-height: 18px; text-align: right; }
 .fc-parts dd { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--text-secondary); }
 .fc-parts + .fc-sub { margin-top: 14px; }
-.one { display: block; max-width: 330px; margin: 6px auto 0; padding: 2px 0; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; } /* ONE THING  the day's one task */
+.one { display: block; max-width: 330px; margin: 6px auto 0; padding: 2px 0; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; } /* PRIORITY  the day's one task */
 .one-k { display: block; font-size: 8.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
 .one-v { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--text-primary); overflow-wrap: anywhere; }
 .one-v.empty { font-weight: 400; color: var(--text-tertiary); }
@@ -946,12 +946,12 @@ function closeFocus() {
   const el = document.getElementById('focus-card');
   if (el) el.remove();
 }
-// One thing: tap to type the day's one task (today and later days show 'Tap to choose' when empty)
+// Priority: tap to type the day's one task (today and later days show 'Tap to choose' when empty)
 let oneEditing = null; // day key being typed, so the 10-second redraw leaves the input alone
 function oneHtml(dk) {
   const v = (fbCache.onething || {})[dk] || '';
   if (!v && dk < dayKey(new Date())) return ''; // past days with nothing set: show nothing
-  return `<div class="one" data-one="${dk}" role="button" tabindex="0"><span class="one-k">One thing</span><span class="one-v${v ? '' : ' empty'}">${v ? escHtml(v) : 'Tap to choose'}</span></div>`;
+  return `<div class="one" data-one="${dk}" role="button" tabindex="0"><span class="one-k">Priority</span><span class="one-v${v ? '' : ' empty'}">${v ? escHtml(v) : 'Tap to choose'}</span></div>`;
 }
 function editOne(box) {
   const shown = box.querySelector('.one-v');

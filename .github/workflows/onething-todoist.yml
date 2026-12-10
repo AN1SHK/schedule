@@ -1,7 +1,7 @@
-# Copies the "one thing" you type in the schedule into Todoist (due that day, priority 1).
+# Copies the priority you type in the schedule into Todoist (due that day, priority 1).
 # Your Todoist API token stays secret: it is read from the repo secret TODOIST_API_TOKEN and never put in the page.
 # Until that secret exists, each run just says so and stops (no failures, no emails).
-name: One thing to Todoist
+name: Priority to Todoist
 
 on:
   schedule:
