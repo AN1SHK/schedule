@@ -1,0 +1,31 @@
+# Copies the "one thing" you type in the schedule into Todoist (due that day, priority 1).
+# Your Todoist API token stays secret: it is read from the repo secret TODOIST_API_TOKEN and never put in the page.
+# Until that secret exists, each run just says so and stops (no failures, no emails).
+name: One thing to Todoist
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'   # every 10 minutes (GitHub sometimes runs it a little late)
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: onething-todoist
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Copy one thing into Todoist
+        env:
+          TODOIST_API_TOKEN: ${{ secrets.TODOIST_API_TOKEN }}
+          FIREBASE_DB: https://my-schedule-a0ded-default-rtdb.firebaseio.com
+          TODOIST_API: https://api.todoist.com/api/v1
+        run: node .github/scripts/onething-todoist.mjs
