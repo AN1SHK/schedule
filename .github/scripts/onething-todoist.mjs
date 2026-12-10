@@ -1,4 +1,4 @@
-// Copies the "one thing" you type in the schedule into Todoist: one task per day, due that day, priority 1.
+// Copies the priority you type in the schedule into Todoist: one task per day, due that day, priority 1.
 // Runs from the "One thing to Todoist" workflow. Your Todoist API token comes from the repo secret
 // TODOIST_API_TOKEN and is never put in the page.
 const TOKEN = process.env.TODOIST_API_TOKEN;
@@ -31,7 +31,7 @@ const todoist = async (path, init = {}) => {
   return text ? JSON.parse(text) : null;
 };
 
-const wanted = (await firebase('onething')) || {};       // { day: 'the one thing' }, typed in the schedule
+const wanted = (await firebase('onething')) || {};       // { day: 'the priority' }, typed in the schedule
 const copied = (await firebase('onething_todoist')) || {}; // { day: { id, text } }, what this script already made
 const saved = {};
 let created = 0, updated = 0, failed = 0;
@@ -55,7 +55,7 @@ for (const [day, raw] of Object.entries(wanted)) {
     }
     const task = await todoist('/tasks', {
       method: 'POST',
-      body: JSON.stringify({ content: text, due_date: day, priority: 4, description: 'One thing, from your schedule' }) // priority 4 = p1 (red)
+      body: JSON.stringify({ content: text, due_date: day, priority: 4, description: 'Priority, from your schedule' }) // priority 4 = p1 (red)
     });
     saved[day] = { id: String(task.id), text };
     created++;
@@ -68,5 +68,5 @@ for (const [day, raw] of Object.entries(wanted)) {
 if (Object.keys(saved).length) {
   await firebase('onething_todoist', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(saved) });
 }
-console.log(`One thing: ${created} added to Todoist, ${updated} updated` + (failed ? `, ${failed} failed` : ''));
+console.log(`Priority: ${created} added to Todoist, ${updated} updated` + (failed ? `, ${failed} failed` : ''));
 if (failed) process.exit(1);
