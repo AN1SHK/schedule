@@ -396,7 +396,7 @@ function fbSetExDone(map) {
     .catch(() => showSync('error', 'Sync failed'));
 }
 
-function fbSetOneThing(map) { // { 'YYYY-MM-DD': 'the one thing' } — a GitHub Action copies it into Todoist
+function fbSetOneThing(map) { // { 'YYYY-MM-DD': 'the day's priority' } — a GitHub Action copies it into Todoist
   showSync('syncing', 'Syncing…');
   set(ref(db, 'onething'), map)
     .then(() => showSync('synced', 'Synced'))
@@ -684,7 +684,7 @@ const fbCache = {
   exdone: null,      // { 'YYYY-MM-DD_H:MM': true } — exercise blocks ticked done
   checklists: null,  // { 'YYYY-MM-DD': { MR: { 'Make Bed': true } } } — block checklists
   routines: null,    // { 'YYYY-MM-DD': { popupKey: { i0:true, ... } } } — skincare/grooming checklists
-  onething: {}       // { 'YYYY-MM-DD': 'the one task that makes everything else easier' }
+  onething: {}       // { 'YYYY-MM-DD': 'the day's priority' }
 };
 
 // Listen to today + tomorrow tasks/tallies
@@ -742,7 +742,7 @@ onValue(ref(db, 'exdone'), snap => {
   render();
 });
 
-// One thing per day — synced across devices (and copied into Todoist by a GitHub Action)
+// Priority per day — synced across devices (and copied into Todoist by a GitHub Action)
 onValue(ref(db, 'onething'), snap => {
   fbCache.onething = snap.val() || {};
   render();
@@ -845,7 +845,7 @@ const CHECKLISTS = {
        'Hygiene (Skin: Cleanser, Moisturizer, Sunscreen)', // morning skincare as a labelled row
        'Walk (30 Minutes)'],
   NR: ['Lights & Devices Off',
-       'Prepare (Clothes, Bag, Devices, Schedule, Heater)', // Schedule includes picking tomorrow's one thing
+       'Prepare (Clothes, Bag, Devices, Schedule, Heater)', // Schedule includes picking tomorrow's priority
        dk => { // grooming every night, hair washing by day, Minoxidil, skincare (Retin-A by level)
          const c = nightCare(dk);
          return 'Shower & Hygiene (' + ['Groom: ' + c.groom.join(', '), 'Hair: ' + c.hair.join(', '), 'Skin: ' + c.skin.join(', ')].join('; ') + ')';
