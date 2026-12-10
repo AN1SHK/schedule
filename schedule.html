@@ -822,9 +822,10 @@ const CHECKLISTS = {
   // A detail like 'Hair: …; Skin: …' shows in the card as labelled rows; a plain detail stays one small line
   MR: ['Hydrate', 'Meditate', 'Gratitude',
        'Hygiene (Skin: Cleanser, Moisturizer, Sunscreen)', // morning skincare as a labelled row
-       'Walk (30 Minutes)'],
+       'Walk (30 Minutes)',
+       "One Thing (What's the one task that makes everything else easier? Do that first.)"], // picked right before the day starts
   NR: ['Lights & Devices Off',
-       'Prepare (Clothes, Bag, Devices, Schedule)',
+       'Prepare (Clothes, Bag, Devices, Schedule, Heater)',
        dk => { // grooming every night, hair washing by day, Minoxidil, skincare (Retin-A by level)
          const c = nightCare(dk);
          return 'Shower & Hygiene (' + ['Groom: ' + c.groom.join(', '), 'Hair: ' + c.hair.join(', '), 'Skin: ' + c.skin.join(', ')].join('; ') + ')';
