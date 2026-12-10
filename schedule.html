@@ -229,12 +229,6 @@ body.fc-open { overflow: hidden; }
 .fc-parts dt { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); line-height: 18px; text-align: right; }
 .fc-parts dd { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--text-secondary); }
 .fc-parts + .fc-sub { margin-top: 14px; }
-.one { display: block; max-width: 330px; margin: 6px auto 0; padding: 2px 0; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; } /* PRIORITY  the day's one task */
-.one-k { display: block; font-size: 8.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
-.one-v { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--text-primary); overflow-wrap: anywhere; }
-.one-v.empty { font-weight: 400; color: var(--text-tertiary); }
-.one-in { display: block; width: 100%; margin: 1px 0 0; padding: 2px 0 3px; border: 0; border-bottom: 1px solid var(--border-strong); border-radius: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 500; text-align: center; color: var(--text-primary); outline: none; -webkit-appearance: none; }
-.one-wrap:not(:empty) + .hyg-wrap .hyg { margin-top: 14px; }
 .hyg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 330px; margin: 8px auto 0; text-align: center; } /* day card: GROOM Tonight · HAIR Brown Shampoo · SKIN Retin-A */
 .hyg-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hyg-k { font-size: 8.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
@@ -298,7 +292,6 @@ body.fc-open { overflow: hidden; }
     </div>
   </div>
   <div class="now-banner-wrap" id="now-banner-wrap"></div>
-  <div class="one-wrap" id="one-wrap"></div>
   <div class="hyg-wrap" id="hyg-wrap"></div>
 
   <div class="timeline-wrap">
@@ -392,13 +385,6 @@ function fbSetRoutines(map) {
 function fbSetExDone(map) {
   showSync('syncing', 'Syncing…');
   set(ref(db, 'exdone'), map)
-    .then(() => showSync('synced', 'Synced'))
-    .catch(() => showSync('error', 'Sync failed'));
-}
-
-function fbSetOneThing(map) { // { 'YYYY-MM-DD': 'the day's priority' } — a GitHub Action copies it into Todoist
-  showSync('syncing', 'Syncing…');
-  set(ref(db, 'onething'), map)
     .then(() => showSync('synced', 'Synced'))
     .catch(() => showSync('error', 'Sync failed'));
 }
@@ -683,8 +669,7 @@ const fbCache = {
   meditation: null,  // { minutes, lastEval:'YYYY-MM-DD', done:{ 'YYYY-MM-DD':true } }
   exdone: null,      // { 'YYYY-MM-DD_H:MM': true } — exercise blocks ticked done
   checklists: null,  // { 'YYYY-MM-DD': { MR: { 'Make Bed': true } } } — block checklists
-  routines: null,    // { 'YYYY-MM-DD': { popupKey: { i0:true, ... } } } — skincare/grooming checklists
-  onething: {}       // { 'YYYY-MM-DD': 'the day's priority' }
+  routines: null     // { 'YYYY-MM-DD': { popupKey: { i0:true, ... } } } — skincare/grooming checklists
 };
 
 // Listen to today + tomorrow tasks/tallies
@@ -739,12 +724,6 @@ onValue(ref(db, 'routines'), snap => {
 // Exercise completions — synced across devices
 onValue(ref(db, 'exdone'), snap => {
   fbCache.exdone = snap.val() || {};
-  render();
-});
-
-// Priority per day — synced across devices (and copied into Todoist by a GitHub Action)
-onValue(ref(db, 'onething'), snap => {
-  fbCache.onething = snap.val() || {};
   render();
 });
 
@@ -845,7 +824,7 @@ const CHECKLISTS = {
        'Hygiene (Skin: Cleanser, Moisturizer, Sunscreen)', // morning skincare as a labelled row
        'Walk (30 Minutes)'],
   NR: ['Lights & Devices Off',
-       'Prepare (Clothes, Bag, Devices, Schedule, Heater)', // Schedule includes picking tomorrow's priority
+       'Prepare (Clothes, Bag, Devices, Schedule, Heater)',
        dk => { // grooming every night, hair washing by day, Minoxidil, skincare (Retin-A by level)
          const c = nightCare(dk);
          return 'Shower & Hygiene (' + ['Groom: ' + c.groom.join(', '), 'Hair: ' + c.hair.join(', '), 'Skin: ' + c.skin.join(', ')].join('; ') + ')';
@@ -945,43 +924,6 @@ function closeFocus() {
   const el = document.getElementById('focus-card');
   if (el) el.remove();
 }
-// Priority: tap to type the day's one task (today and later days show 'Tap to choose' when empty)
-let oneEditing = null; // day key being typed, so the 10-second redraw leaves the input alone
-function oneHtml(dk) {
-  const v = (fbCache.onething || {})[dk] || '';
-  if (!v && dk < dayKey(new Date())) return ''; // past days with nothing set: show nothing
-  return `<div class="one" data-one="${dk}" role="button" tabindex="0"><span class="one-k">Priority</span><span class="one-v${v ? '' : ' empty'}">${v ? escHtml(v) : 'Tap to choose'}</span></div>`;
-}
-function editOne(box) {
-  const shown = box.querySelector('.one-v');
-  if (oneEditing || !shown || !box.isConnected) return;
-  const dk = box.dataset.one, before = (fbCache.onething || {})[dk] || '';
-  oneEditing = dk;
-  shown.outerHTML = `<input class="one-in" maxlength="120" enterkeyhint="done" autocomplete="off" value="${escHtml(before)}">`; // no placeholder text
-  const inp = box.querySelector('.one-in');
-  const finish = save => {
-    if (oneEditing !== dk) return;
-    oneEditing = null;
-    const t = inp.value.replace(/\s+/g, ' ').trim().slice(0, 120);
-    if (save && t !== before) {
-      const map = { ...(fbCache.onething || {}) };
-      if (t) map[dk] = t; else delete map[dk];
-      fbCache.onething = map;
-      fbSetOneThing(map);
-    }
-    render();
-  };
-  inp.addEventListener('keydown', ev => { // stop here: the keypress must not bubble up and reopen the box it just closed
-    if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); finish(true); }
-    else if (ev.key === 'Escape') { ev.stopPropagation(); finish(false); }
-  });
-  inp.addEventListener('blur', () => finish(true));
-  inp.focus();
-  inp.setSelectionRange(inp.value.length, inp.value.length);
-}
-document.addEventListener('click', e => { const box = e.target.closest('[data-one]'); if (box && !e.target.closest('.one-in')) editOne(box); });
-document.addEventListener('keydown', e => { const box = e.target.closest && e.target.closest('[data-one]'); if (box && box.isConnected && !oneEditing && !e.target.closest('.one-in') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); editOne(box); } });
-
 // Day card under the date: one short word each for tonight's Groom / Hair / Skin (full lists are in the NR card)
 function hygHtml(dk) {
   const c = nightCare(dk);
@@ -1223,8 +1165,6 @@ function render() {
   if (nowBanner) nowBanner.innerHTML = '';
 
   renderTimeline('timeline-all', allBlocks, nowTime, key);
-  const one = document.getElementById('one-wrap');
-  if (one && !oneEditing) one.innerHTML = oneHtml(key);
   const hyg = document.getElementById('hyg-wrap');
   if (hyg) hyg.innerHTML = hygHtml(key);
   renderFocus();
