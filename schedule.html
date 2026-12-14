@@ -398,7 +398,7 @@ function fbSetChecklists(map) {
 
 // ── Schedule constants ────────────────────────────────────────────────────────
 const KEY = 'schedule_v2';
-const START_HOUR = 5;
+const START_HOUR = 6;
 const HOUR_HEIGHT = 50;
 const TOP_PAD = 2;
 const MIN_BLOCK_HEIGHT = 36;
@@ -412,7 +412,7 @@ const MIN_BLOCK_HEIGHT = 36;
 const GYM_SWITCH = '2026-12-06';
 function gymDays(d) { return dayKey(d) < GYM_SWITCH ? [2, 4, 6] : [1, 3, 5]; }
 const MORNING = [ // every day: MR (its last step is the 30m walk)
-  { start: '5:00', end: '8:00', label: 'MR' }
+  { start: '6:00', end: '8:00', label: 'MR' }
 ];
 const DAY_AM = [ // weekdays; sub = extra text in the small gray line
   ...MORNING,
@@ -436,7 +436,7 @@ const SUNDAY = [ // MR, then rest all day
 ];
 const DAY_PM = [ // every day
   { start: '21:00', end: '22:00', label: 'NR' }, // 1h: the shower is its first step
-  { start: '22:00', end: '29:00', label: 'Sleep', displayEnd: '5:00', capHeight: true }
+  { start: '22:00', end: '30:00', label: 'Sleep', displayEnd: '6:00', capHeight: true }
 ];
 const FIXED_BLOCKS = [...DAY_AM, ...EVENING_SKIP, ...DAY_PM]; // default (non-gym) day
 
