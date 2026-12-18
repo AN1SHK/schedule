@@ -233,7 +233,7 @@ body.fc-open { overflow: hidden; }
 .hyg-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hyg-k { font-size: 8.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
 .hyg-v { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hyg.done .hyg-v { color: var(--text-tertiary); font-weight: 400; }
+.hyg-c.done .hyg-v { color: var(--text-tertiary); font-weight: 400; }
 @media (max-width: 370px) { .hyg-v { font-size: 11px; } }
 .fc-wrap .fc-btn { margin: 44px auto 0; width: 66px; height: 66px; border-radius: 50%; background: #1E293B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(30,41,59,0.18); transition: transform 0.1s; }
 .fc-wrap .fc-btn:active { transform: scale(0.94); }
@@ -418,24 +418,29 @@ const DAY_AM = [ // weekdays; sub = extra text in the small gray line
   ...MORNING,
   { start: '8:00', end: '16:00', label: 'Work' } // one block; lunch and the walks show on the meal line
 ];
-const EVENING_GYM = [ // gym days: gym at 4 (mobility first, as prep, within it), then rest (dinner stays 17:30)
+const SHOWER = (start, end) => ({ start, end, label: 'Shower', displayLabel: 'Shower & Hygiene' }); // Groom → Hair → Skin card
+const EVENING_GYM = [ // gym days: gym at 4 (mobility first, as prep, within it), shower, then rest
   { start: '16:00', end: '17:30', label: 'Gym', displayLabel: 'Gym & Mobility' }, // mobility first, as prep
-  { start: '17:30', end: '21:00', label: 'Rest' }
+  SHOWER('17:30', '18:00'),
+  { start: '18:00', end: '21:00', label: 'Rest' }
 ];
-const EVENING_SKIP = [ // days without gym, except Sunday: skip at 4 (30m mobility first, then 30m skipping), then rest
+const EVENING_SKIP = [ // days without gym, except Sunday: skip at 4 (30m mobility first, then 30m skipping), shower, then rest
   { start: '16:00', end: '17:00', label: 'Skip', displayLabel: 'Skip & Mobility' }, // 30m mobility first, then 30m skipping
-  { start: '17:00', end: '21:00', label: 'Rest' }
+  SHOWER('17:00', '17:30'),
+  { start: '17:30', end: '21:00', label: 'Rest' }
 ];
 const WEEKEND_AM = [ // Saturday: MR, then rest until the evening
   ...MORNING,
   { start: '8:00', end: '16:00', label: 'Rest' }
 ];
-const SUNDAY = [ // MR, then rest all day
+const SUNDAY = [ // MR, rest, shower after the dinner walk, rest
   ...MORNING,
-  { start: '8:00', end: '21:00', label: 'Rest' }
+  { start: '8:00', end: '18:30', label: 'Rest' },
+  SHOWER('18:30', '19:00'),
+  { start: '19:00', end: '21:00', label: 'Rest' }
 ];
 const DAY_PM = [ // every day
-  { start: '21:00', end: '22:00', label: 'NR' }, // 1h: the shower is its first step
+  { start: '21:00', end: '22:00', label: 'NR' }, // 1h: Prepare, then Visualize or Read
   { start: '22:00', end: '30:00', label: 'Sleep', displayEnd: '6:00', capHeight: true }
 ];
 const FIXED_BLOCKS = [...DAY_AM, ...EVENING_SKIP, ...DAY_PM]; // default (non-gym) day
@@ -824,13 +829,13 @@ const CHECKLISTS = {
        'Visualize (30 Minutes)',
        'Hygiene (Skin: Cleanser, Moisturizer, Sunscreen)', // morning skincare as a labelled row
        'Exercise (30 Minutes)', 'Read'],
-  NR: ['Lights & Devices Off',
-       'Prepare (Clothes, Bag, Devices, Schedule, Heater)',
-       dk => { // grooming every night, hair washing by day, Minoxidil, skincare (Retin-A by level)
-         const c = nightCare(dk);
-         return 'Shower & Hygiene (' + ['Groom: ' + c.groom.join(', '), 'Hair: ' + c.hair.join(', '), 'Skin: ' + c.skin.join(', ')].join('; ') + ')';
-       },
-       'Visualize']
+  NR: ['Prepare (Clothes, Bag, Devices, Schedule, Heater)',
+       'Visualize or Read'],
+  Shower: [ // the evening Shower & Hygiene block: grooming every day, hair washing by day + Minoxidil, skincare (Retin-A by level)
+    dk => 'Groom (' + nightCare(dk).groom.join(', ') + ')',
+    dk => 'Hair (' + nightCare(dk).hair.join(', ') + ')',
+    dk => 'Skin (' + nightCare(dk).skin.join(', ') + ')'
+  ]
 };
 const ICON_CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.6 6.2 2.2 2.2 4.6-4.8"/></svg>';
 const ICON_CARET = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 2 3 3-3 3"/></svg>';
@@ -899,7 +904,7 @@ function toggleListItem(label, idx) {
 }
 
 // Focus card: tap MR to do the routine one step at a time (big step name + check button)
-const FOCUS_LISTS = { MR: 'Morning routine', NR: 'Night routine' };
+const FOCUS_LISTS = { MR: 'Morning routine', Shower: 'Shower & Hygiene', NR: 'Night routine' };
 // Options, not steps: a block named here opens a plain list under its row (nothing to tick). Rest's list was removed 2026-12-06.
 const OPTIONS = {};
 const optKey = b => `${b.label} ${Math.round(b.startT * 60)}`; // per block, so two Rest blocks open on their own
@@ -928,11 +933,11 @@ function closeFocus() {
 // Day card under the date: one short word each for tonight's Groom / Hair / Skin (full lists are in the NR card)
 function hygHtml(dk) {
   const c = nightCare(dk);
-  const step = checklistFor('NR', dk).find(n => n.startsWith('Shower & Hygiene'));
-  const done = !!(step && listTicks(dk, 'NR')[step]); // greys out once Shower & Hygiene is ticked
+  const steps = checklistFor('Shower', dk), ticks = listTicks(dk, 'Shower');
+  const done = k => { const n = steps.find(x => x.startsWith(k + ' (')); return !!(n && ticks[n]); }; // a column greys out once its step is ticked
   const cells = [['Groom', 'Tonight'], ['Hair', c.hair[0]], ['Skin', c.retinA ? 'Retin-A' : 'No Retin-A']]; // all plain, nothing emphasized
-  return `<div class="hyg${done ? ' done' : ''}">${cells.map(([k, v]) =>
-    `<div class="hyg-c"><span class="hyg-k">${k}</span><span class="hyg-v">${escHtml(v)}</span></div>`).join('')}</div>`;
+  return `<div class="hyg">${cells.map(([k, v]) =>
+    `<div class="hyg-c${done(k) ? ' done' : ''}"><span class="hyg-k">${k}</span><span class="hyg-v">${escHtml(v)}</span></div>`).join('')}</div>`;
 }
 function renderFocus() {
   if (!focus) return;
