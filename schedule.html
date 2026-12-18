@@ -546,7 +546,7 @@ function mealRoom(t0, t1) {
 }
 function dayBlocks(d) {
   const dow = d.getDay(), gym = gymDays(d).includes(dow);
-  if (dow === 0 && !gym) return [...SUNDAY, ...DAY_PM]; // Sunday: rest
+  if ((dow === 0 || dow === 6) && !gym) return [...SUNDAY, ...DAY_PM]; // Saturday and Sunday: rest (no skip)
   return [...(dow === 6 || dow === 0 ? WEEKEND_AM : DAY_AM), ...(gym ? EVENING_GYM : EVENING_SKIP), ...DAY_PM]; // weekends: no work
 }
 function getAmExerciseTag(d) {
