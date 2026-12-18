@@ -422,13 +422,13 @@ const SHOWER = (start, end) => ({ start, end, label: 'Shower', displayLabel: 'Sh
 // Evenings: exercise, then dinner (17:30) and its walk, then Shower & Hygiene at 18:30 every day
 const EVENING_GYM = [ // gym days: gym at 4 (mobility first, as prep, within it)
   { start: '16:00', end: '17:30', label: 'Gym', displayLabel: 'Gym & Mobility' }, // mobility first, as prep
-  { start: '17:30', end: '18:30', label: 'Rest' }, // dinner + walk (on the meal line)
+  { start: '17:30', end: '18:30', label: 'Rest' }, // dinner + walk
   SHOWER('18:30', '19:00'),
   { start: '19:00', end: '21:00', label: 'Rest' }
 ];
 const EVENING_SKIP = [ // days without gym, except Sunday: skip at 4 (30m mobility first, then 30m skipping)
   { start: '16:00', end: '17:00', label: 'Skip', displayLabel: 'Skip & Mobility' }, // 30m mobility first, then 30m skipping
-  { start: '17:00', end: '18:30', label: 'Rest' }, // dinner + walk (on the meal line)
+  { start: '17:00', end: '18:30', label: 'Rest' }, // dinner + walk
   SHOWER('18:30', '19:00'),
   { start: '19:00', end: '21:00', label: 'Rest' }
 ];
@@ -811,10 +811,7 @@ function fmtDur(a, b) {
 // Same every day. A mark that lands on a block's start shows as a tag on that block;
 // one that lands mid-block gets its own spot on the rail.
 // Eating window: a bracket down the left side of the times (null to hide)
-const EAT_WINDOW = { start: '12:00', end: '17:30', labels: [], meals: [ // lunch and dinner on a line left of the times, from lunch to dinner (null = off)
-  { name: 'Lunch', time: '12:00', note: ['+ Supplements', '+ Walk 30m'] }, // notes: small lines under the time
-  { name: 'Dinner', time: '17:30', note: ['+ Walk 30m'] }
-] };
+const EAT_WINDOW = null; // meal line removed 2026-12-17 (it was lunch 12:00 + supplements + walk, dinner 17:30 + walk)
 const DAY_MARKS = [ // every day: quiet markers on the timeline (none now: last meal & drink removed, lights & devices off is NR's first step)
 ];
 const ICON_MAIL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.8"/><path d="m2.8 4.8 5.2 4 5.2-4"/></svg>';
