@@ -183,6 +183,8 @@ body { padding: 12px; padding-bottom: 40px; }
 /* 7pm cutoff: quiet caps note with a small dash on the rail */
 .tl-markrow-quiet .tl-time { color: var(--text-tertiary); font-weight: 400; }
 .tl-tick { position: absolute; left: 8px; top: 13px; width: 11px; height: 1.5px; border-radius: 1px; background: #1E293B; z-index: 2; }
+.tl-note-sub { display: block; margin-top: 3px; font-size: 11px; line-height: 1.3; color: var(--text-tertiary); } /* meal row details */
+.tl-markrow.past .tl-note-sub { color: #C9C7BF; }
 .tl-note { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); line-height: 16px; }
 .tl-markrow.past .tl-note { color: #B5B3AB; }
 .tl-note-in { display: block; margin-top: 7px; }
@@ -811,19 +813,17 @@ function fmtDur(a, b) {
 // Same every day. A mark that lands on a block's start shows as a tag on that block;
 // one that lands mid-block gets its own spot on the rail.
 // Eating window: a bracket down the left side of the times (null to hide)
-const EAT_WINDOW = { start: '12:00', end: '17:30', labels: [], meals: [ // lunch and dinner on a line left of the times, from lunch to dinner (null = off)
-  { name: 'Lunch', time: '12:00', note: ['+ Supplements', '+ Walk 30m'] }, // notes: small lines under the time
-  { name: 'Dinner', time: '17:30', note: ['+ Walk 30m'] }
-] };
-const DAY_MARKS = [ // every day: quiet markers on the timeline (none now: last meal & drink removed, lights & devices off is NR's first step)
-];
+const EAT_WINDOW = null; // meals are quiet rows on the timeline now
+const DAY_MARKS = []; // no meals on the schedule: eat when hungry
 const ICON_MAIL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.8"/><path d="m2.8 4.8 5.2 4 5.2-4"/></svg>';
 const ICON_MEAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.8v4a1.6 1.6 0 0 0 3.2 0v-4M5.6 1.8v12.4M11.8 14.2V1.8c-1.6.9-2.6 2.6-2.6 4.8v2.6h2.6"/></svg>';
 const MARK_INFO = {
   msg: { text: 'Emails & messages', icon: ICON_MAIL },
   meal: { text: 'Last meal & drink', icon: ICON_MEAL, quiet: true },
   lights: { text: 'Lights & devices off', quiet: true },
-  nap: { text: 'Last nap', quiet: true }
+  nap: { text: 'Last nap', quiet: true },
+  lunch: { text: 'Lunch', sub: 'Supplements · Walk 30m', quiet: true },
+  dinner: { text: 'Dinner', sub: 'Walk 30m', quiet: true }
 };
 // Tap a block that has a checklist (MR, NR) to open it. Ticks are saved per day, so each morning starts fresh.
 const CHECKLISTS = {
@@ -934,6 +934,7 @@ function closeFocus() {
   if (el) el.remove();
 }
 // Day card under the date: one short word each for tonight's Groom / Hair / Skin (full lists are in the NR card)
+function hygShort(dk) { const c = nightCare(dk); return c.hair[0] + ' · ' + (c.retinA ? 'Retin-A' : 'No Retin-A'); } // shown on the Shower row
 function hygHtml(dk) {
   const c = nightCare(dk);
   const steps = checklistFor('Shower', dk), ticks = listTicks(dk, 'Shower');
@@ -1011,7 +1012,7 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
   const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const wakeT = blocks.length ? Math.min(...blocks.map(b => b.startT)) : START_HOUR;
   const early = nowTime !== null && nowTime < wakeT; // after midnight, before wake-up: still in last night's sleep
-  const rows = blocks.filter(b => b.endT > b.startT);
+  const rows = blocks.filter(b => b.endT > b.startT && b.label !== 'Rest'); // free time is just a gap
   const marks = DAY_MARKS.map(m => ({ ...m, t: parseTime(m.time) }));
   // Chronological items: each block, then any marks that fall inside it
   const items = [];
@@ -1023,6 +1024,8 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
     marks.filter(m => m.t > b.startT && m.t < b.endT).sort((x, y) => x.t - y.t)
       .forEach(m => items.push({ type: 'mark', t: m.t, m }));
   });
+  marks.filter(m => !rows.some(b => m.t >= b.startT - 1e-6 && m.t < b.endT)).forEach(m => items.push({ type: 'mark', t: m.t, m }));
+  items.sort((x, y) => x.t - y.t); // stable: a mark that sits on a block's start stays just above it
   tl.innerHTML = items.map((it, i) => {
     const isLast = i === items.length - 1;
     const tNext = isLast ? it.b.endT : items[i + 1].t; // each row's rail runs until the next item
@@ -1040,7 +1043,7 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
       const past = !early && nowTime !== null && it.t <= nowTime ? ' past' : '';
       const minH = Math.max(Math.round(Math.max(40, Math.min(86, 24 + seg * 14))), mealRoom(it.t, tNext));
       const body = info.quiet
-        ? `<span class="tl-note">${info.text}</span>`
+        ? `<span class="tl-note">${info.text}</span>${info.sub ? `<span class="tl-note-sub">${info.sub}</span>` : ''}`
         : `<div class="tl-chip tl-chip-${it.m.kind}">${info.icon}${info.text}</div>`;
       const marker = info.quiet ? '<span class="tl-tick"></span>' : '<span class="tl-diamond"></span>';
       return `<div class="tl-row tl-markrow tl-markrow-${it.m.kind}${info.quiet ? ' tl-markrow-quiet' : ''}${past}${fillCls}" style="min-height:${minH}px;${style}">
@@ -1070,7 +1073,8 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
       listCls = ' has-list' + (open ? ' open' : '');
       headAttr = ` data-list-toggle="${esc(b.label)}"`;
       caret = `<span class="tl-caret">${ICON_CARET}</span>`;
-      progress = list.length === 1 ? (ticks[list[0]] ? ' · done' : '') : ` · ${list.filter(n => ticks[n]).length}/${list.length}`; // one step: just 'done'
+      const nDone = list.filter(n => ticks[n]).length;
+      progress = nDone === 0 ? '' : nDone === list.length ? ' · Done' : ` · ${nDone}/${list.length}`; // nothing until you start
       if (open) listHtml = `<div class="tl-list">${list.map((n, idx) => `<div class="tl-item${ticks[n] ? ' done' : ''}" data-list-item="${esc(b.label)}" data-idx="${idx}"><span class="tl-box">${ICON_CHECK}</span><span class="tl-txt">${esc(n)}</span></div>`).join('')}</div>`;
     }
     if (!list && OPTIONS[b.label]) { // Rest: tap to show the options
@@ -1083,7 +1087,7 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
     return `<div class="tl-row${state}${fillCls}${listCls}${isLast ? ' last' : ''}" style="min-height:${minH}px;${style}">
       <span class="tl-time">${formatTime(a)}</span>
       <span class="tl-rail"><span class="tl-dot"></span></span>
-      <span class="tl-body"><div class="tl-head"${headAttr}><span class="tl-label">${esc(b.displayLabel || b.label)}</span>${caret}${state === ' now' ? '<span class="tl-pill">Now</span>' : ''}${durTxt ? `<div class="tl-dur">${durTxt}${progress}${b.sub ? ' · ' + esc(b.sub) : ''}</div>` : ''}${b.note ? `<div class="tl-dur tl-note2">${esc(b.note)}</div>` : ''}</div>${listHtml}${tagHtml}</span>
+      <span class="tl-body"><div class="tl-head"${headAttr}><span class="tl-label">${esc(b.displayLabel || b.label)}</span>${caret}${state === ' now' ? '<span class="tl-pill">Now</span>' : ''}${(() => { const extra = [b.label === 'Shower' ? hygShort(viewedKey) : '', progress.replace(/^ · /, ''), b.sub || ''].filter(Boolean).join(' · '); return extra ? `<div class="tl-dur">${esc(extra)}</div>` : ''; })()}${b.note ? `<div class="tl-dur tl-note2">${esc(b.note)}</div>` : ''}</div>${listHtml}${tagHtml}</span>
     </div>`;
   }).join('');
 
@@ -1175,7 +1179,7 @@ function render() {
 
   renderTimeline('timeline-all', allBlocks, nowTime, key);
   const hyg = document.getElementById('hyg-wrap');
-  if (hyg) hyg.innerHTML = hygHtml(key);
+  if (hyg) hyg.innerHTML = ''; // hair & skin now sit on the Shower row
   renderFocus();
 }
 
