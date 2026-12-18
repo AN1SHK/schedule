@@ -193,8 +193,6 @@ body { padding: 12px; padding-bottom: 40px; }
 
 /* Block checklists (tap MR to open) */
 .tl-row.has-list .tl-head { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.tl-pill-time { display: block; width: max-content; margin: 5px 0 0 auto; vertical-align: 0; } /* NOW under the time */
-.tl-caret.tl-done { color: var(--green); transform: none !important; } /* routine finished */
 .tl-caret { display: inline-flex; width: 10px; height: 10px; margin-left: 5px; vertical-align: -1px; color: var(--text-tertiary); transition: transform 0.15s; }
 .tl-caret svg { width: 10px; height: 10px; }
 .tl-row.open .tl-caret { transform: rotate(90deg); }
@@ -1076,8 +1074,8 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
       listCls = ' has-list' + (open ? ' open' : '');
       headAttr = ` data-list-toggle="${esc(b.label)}"`;
       const nDone = list.filter(n => ticks[n]).length;
-      caret = nDone === list.length ? `<span class="tl-caret tl-done">${ICON_CHECK}</span>` : `<span class="tl-caret">${ICON_CARET}</span>`; // finished: a check
-      progress = nDone === 0 || nDone === list.length ? '' : ` · ${nDone}/${list.length}`; // count only while you're in it
+      caret = `<span class="tl-caret">${ICON_CARET}</span>`;
+      progress = nDone === 0 ? '' : ` · ${nDone}/${list.length}`; // count shows once you start (7/7 when finished)
       if (open) listHtml = `<div class="tl-list">${list.map((n, idx) => `<div class="tl-item${ticks[n] ? ' done' : ''}" data-list-item="${esc(b.label)}" data-idx="${idx}"><span class="tl-box">${ICON_CHECK}</span><span class="tl-txt">${esc(n)}</span></div>`).join('')}</div>`;
     }
     if (!list && OPTIONS[b.label]) { // Rest: tap to show the options
@@ -1088,7 +1086,7 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
       if (open) listHtml = `<div class="tl-list tl-opts">${OPTIONS[b.label].map(n => `<div class="tl-opt">${esc(n)}</div>`).join('')}</div>`;
     }
     return `<div class="tl-row${state}${fillCls}${listCls}${isLast ? ' last' : ''}" style="min-height:${minH}px;${style}">
-      <span class="tl-time">${formatTime(a)}${state === ' now' ? '<span class="tl-pill tl-pill-time">Now</span>' : ''}</span>
+      <span class="tl-time">${formatTime(a)}</span>
       <span class="tl-rail"><span class="tl-dot"></span></span>
       <span class="tl-body"><div class="tl-head"${headAttr}><span class="tl-label">${esc(b.displayLabel || b.label)}</span>${caret}${(() => { const extra = [b.label === 'Shower' ? hygShort(viewedKey) : '', progress.replace(/^ · /, ''), b.sub || ''].filter(Boolean).join(' · '); return extra ? `<div class="tl-dur">${esc(extra)}</div>` : ''; })()}${b.note ? `<div class="tl-dur tl-note2">${esc(b.note)}</div>` : ''}</div>${listHtml}${tagHtml}</span>
     </div>`;
