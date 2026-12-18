@@ -411,7 +411,7 @@ const MIN_BLOCK_HEIGHT = 36;
 // Gym days change on Sun 2026-12-06: Tue, Thu, Sat before it; Mon, Wed, Fri from then on (0 = Sun ... 6 = Sat)
 const GYM_SWITCH = '2026-12-06';
 function gymDays(d) { return dayKey(d) < GYM_SWITCH ? [2, 4, 6] : [1, 3, 5]; }
-const MORNING = [ // every day: MR (its last step is the 30m walk)
+const MORNING = [ // every day: MR (ends with 30m exercise, then read)
   { start: '6:00', end: '8:00', label: 'MR' }
 ];
 const DAY_AM = [ // weekdays; sub = extra text in the small gray line
@@ -821,9 +821,9 @@ const MARK_INFO = {
 const CHECKLISTS = {
   // A detail like 'Hair: …; Skin: …' shows in the card as labelled rows; a plain detail stays one small line
   MR: ['Hydrate', 'Meditate', 'Gratitude',
-       'Visualize (30 Minutes)', 'Read',
+       'Visualize (30 Minutes)',
        'Hygiene (Skin: Cleanser, Moisturizer, Sunscreen)', // morning skincare as a labelled row
-       'Walk (30 Minutes)'],
+       'Exercise (30 Minutes)', 'Read'],
   NR: ['Lights & Devices Off',
        'Prepare (Clothes, Bag, Devices, Schedule, Heater)',
        dk => { // grooming every night, hair washing by day, Minoxidil, skincare (Retin-A by level)
