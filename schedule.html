@@ -189,16 +189,15 @@ body { padding: 12px; padding-bottom: 40px; }
 .tl-markrow.past .tl-note { color: #B5B3AB; }
 .tl-note-in { display: block; margin-top: 7px; }
 .tl-row.past .tl-note-in { color: #B5B3AB; }
-/* Eating window (16:8): EAT and FAST rows, joined by a soft band behind the rail */
+/* Eating window (16:8): a soft band behind the rail from 10:00 to 18:00 */
 .timeline { isolation: isolate; }
 .tl-window { position: absolute; z-index: -1; border-radius: 99px; background: rgba(180,83,9,0.13); pointer-events: none; }
 .tl-window.past { background: rgba(110,109,103,0.08); }
 .tl-markrow-eat .tl-time, .tl-markrow-eat .tl-body, .tl-markrow-fast .tl-time, .tl-markrow-fast .tl-body { padding-top: 0; } /* same line as the block rows, so the gaps stay even */
-.tl-markrow-eat .tl-tick, .tl-markrow-fast .tl-tick { left: 10px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: #B45309; }
-.tl-markrow-eat.past .tl-tick, .tl-markrow-fast.past .tl-tick { background: #1E293B; }
+.tl-markrow-eat .tl-tick, .tl-markrow-fast .tl-tick { visibility: hidden; left: 10px; top: 5px; width: 7px; height: 7px; } /* no marker: the band's rounded ends sit on the times */
 .tl-window.open { background: rgba(180,83,9,0.17); } /* window open: you can eat now */
-.tl-markrow-eat.win-open .tl-note { color: #B45309; }
-.tl-markrow-eat.win-open .tl-tick { background: #B45309; }
+.tl-markrow-eat .tl-time, .tl-markrow-fast .tl-time { color: rgba(180,83,9,0.55); } /* the window's two times, tinted like the band */
+.tl-markrow-eat.past .tl-time, .tl-markrow-fast.past .tl-time { color: #B5B3AB; }
 
 
 /* Block checklists (tap MR to open) */
@@ -834,8 +833,8 @@ const MARK_INFO = {
   nap: { text: 'Last nap', quiet: true },
   lunch: { text: 'Lunch', sub: 'Supplements · Walk 30m', quiet: true },
   dinner: { text: 'Dinner', sub: 'Walk 30m', quiet: true },
-  eat: { text: 'Eat', quiet: true },
-  fast: { text: 'Fast', quiet: true }
+  eat: { text: '', quiet: true }, // eating window start: just the time and the band
+  fast: { text: '', quiet: true } // eating window end
 };
 // Tap a block that has a checklist (MR, NR) to open it. Ticks are saved per day, so each morning starts fresh.
 const CHECKLISTS = {
@@ -1109,7 +1108,7 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
   const rowH = Math.max(ROW_H, ...rowEls.map(r => r.offsetHeight));
   rowEls.forEach(r => { r.style.minHeight = rowH + 'px'; });
 
-  // Eating window: a soft band on the rail from the EAT dot to the FAST dot
+  // Eating window: a soft band on the rail from the 10:00 row to the 18:00 row
   const eatRow = tl.querySelector('.tl-markrow-eat'), fastRow = tl.querySelector('.tl-markrow-fast');
   if (eatRow && fastRow) {
     const box = tl.getBoundingClientRect();
@@ -1118,7 +1117,6 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
     const band = document.createElement('div');
     const closed = fastRow.classList.contains('past'), open = eatRow.classList.contains('past') && !closed; // open = you can eat now
     band.className = 'tl-window' + (closed ? ' past' : open ? ' open' : '');
-    if (open) eatRow.classList.add('win-open');
     band.style.cssText = `left:${a.x - W / 2}px;top:${a.y - W / 2}px;width:${W}px;height:${z.y - a.y + W}px`;
     tl.appendChild(band);
   }
