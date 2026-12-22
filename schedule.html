@@ -191,12 +191,12 @@ body { padding: 12px; padding-bottom: 40px; }
 .tl-row.past .tl-note-in { color: #B5B3AB; }
 /* Eating window (16:8): a soft band behind the rail from 10:00 to 18:00 */
 .timeline { isolation: isolate; }
-.tl-window { position: absolute; z-index: -1; border-radius: 99px; background: rgba(180,83,9,0.13); pointer-events: none; }
-.tl-window.past { background: rgba(110,109,103,0.08); }
+.tl-window { position: absolute; z-index: -1; border-radius: 99px; background: rgba(30,41,59,0.11); pointer-events: none; } /* a thicker stretch of the rail */
+.tl-window.open { background: rgba(30,41,59,0.16); }
+.tl-window.past { background: rgba(30,41,59,0.07); }
 .tl-markrow-eat .tl-time, .tl-markrow-eat .tl-body, .tl-markrow-fast .tl-time, .tl-markrow-fast .tl-body { padding-top: 0; } /* same line as the block rows, so the gaps stay even */
-.tl-markrow-eat .tl-tick, .tl-markrow-fast .tl-tick { visibility: hidden; left: 10px; top: 5px; width: 7px; height: 7px; } /* no marker: the band's rounded ends sit on the times */
-.tl-window.open { background: rgba(180,83,9,0.17); } /* window open: you can eat now */
-.tl-markrow-eat .tl-time, .tl-markrow-fast .tl-time { color: rgba(180,83,9,0.55); } /* the window's two times, tinted like the band */
+.tl-markrow-eat .tl-tick, .tl-markrow-fast .tl-tick { visibility: hidden; left: 10px; top: 5px; width: 7px; height: 7px; } /* no marker: the band's ends sit on the times */
+.tl-markrow-eat .tl-time, .tl-markrow-fast .tl-time { color: var(--text-secondary); font-weight: 400; } /* the window's times look like every other time */
 .tl-markrow-eat.past .tl-time, .tl-markrow-fast.past .tl-time { color: #B5B3AB; }
 
 
@@ -1113,7 +1113,7 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
   if (eatRow && fastRow) {
     const box = tl.getBoundingClientRect();
     const mid = row => { const r = row.querySelector('.tl-tick').getBoundingClientRect(); return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top }; };
-    const a = mid(eatRow), z = mid(fastRow), W = 13;
+    const a = mid(eatRow), z = mid(fastRow), W = 6;
     const band = document.createElement('div');
     const closed = fastRow.classList.contains('past'), open = eatRow.classList.contains('past') && !closed; // open = you can eat now
     band.className = 'tl-window' + (closed ? ' past' : open ? ' open' : '');
