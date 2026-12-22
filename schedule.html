@@ -189,19 +189,6 @@ body { padding: 12px; padding-bottom: 40px; }
 .tl-markrow.past .tl-note { color: #B5B3AB; }
 .tl-note-in { display: block; margin-top: 7px; }
 .tl-row.past .tl-note-in { color: #B5B3AB; }
-/* Eating window (16:8): a soft band behind the rail from 10:00 to 18:00 */
-.timeline { isolation: isolate; }
-.tl-window { position: absolute; z-index: -1; border-radius: 99px; background: rgba(30,41,59,0.11); pointer-events: none; } /* a thicker stretch of the rail */
-.tl-window.open { background: rgba(30,41,59,0.16); }
-.tl-window.past { background: rgba(30,41,59,0.07); }
-.tl-markrow-eat .tl-time, .tl-markrow-eat .tl-body, .tl-markrow-fast .tl-time, .tl-markrow-fast .tl-body { padding-top: 0; } /* same line as the block rows, so the gaps stay even */
-.tl-markrow-eat .tl-tick, .tl-markrow-fast .tl-tick { visibility: hidden; left: 10px; top: 5px; width: 7px; height: 7px; } /* no marker: the band's ends sit on the times */
-.tl-markrow-eat .tl-time, .tl-markrow-fast .tl-time { color: var(--text-secondary); font-weight: 400; } /* the window's times look like every other time */
-.tl-markrow-eat.past .tl-time, .tl-markrow-fast.past .tl-time { color: #B5B3AB; }
-.tl-markrow-eat .tl-note { display: inline-flex; height: 16px; align-items: center; color: var(--text-secondary); }
-.tl-markrow-eat .tl-note svg { width: 15px; height: 15px; }
-.tl-markrow-eat.past .tl-note { color: #B5B3AB; }
-.tl-markrow-eat.win-open .tl-note { color: #1E293B; }
 
 
 /* Block checklists (tap MR to open) */
@@ -826,8 +813,8 @@ function fmtDur(a, b) {
 // Same every day. A mark that lands on a block's start shows as a tag on that block;
 // one that lands mid-block gets its own spot on the rail.
 // Eating window: a bracket down the left side of the times (null to hide)
-const EAT_WINDOW = null; // the eating window is now EAT / FAST rows on the timeline, joined by a band (DAY_MARKS)
-const DAY_MARKS = [{ time: '10:00', kind: 'eat' }, { time: '18:00', kind: 'fast' }]; // 16:8: eat when hungry, only 10-6
+const EAT_WINDOW = null; // meals are quiet rows on the timeline now
+const DAY_MARKS = []; // no meals on the schedule: eat when hungry
 const ICON_MAIL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.8"/><path d="m2.8 4.8 5.2 4 5.2-4"/></svg>';
 const ICON_MEAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.8v4a1.6 1.6 0 0 0 3.2 0v-4M5.6 1.8v12.4M11.8 14.2V1.8c-1.6.9-2.6 2.6-2.6 4.8v2.6h2.6"/></svg>';
 const MARK_INFO = {
@@ -836,9 +823,7 @@ const MARK_INFO = {
   lights: { text: 'Lights & devices off', quiet: true },
   nap: { text: 'Last nap', quiet: true },
   lunch: { text: 'Lunch', sub: 'Supplements · Walk 30m', quiet: true },
-  dinner: { text: 'Dinner', sub: 'Walk 30m', quiet: true },
-  eat: { text: ICON_MEAL, quiet: true }, // eating window start: the fork & knife, then the band
-  fast: { text: '', quiet: true } // eating window end
+  dinner: { text: 'Dinner', sub: 'Walk 30m', quiet: true }
 };
 // Tap a block that has a checklist (MR, NR) to open it. Ticks are saved per day, so each morning starts fresh.
 const CHECKLISTS = {
@@ -1112,19 +1097,6 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
   const rowH = Math.max(ROW_H, ...rowEls.map(r => r.offsetHeight));
   rowEls.forEach(r => { r.style.minHeight = rowH + 'px'; });
 
-  // Eating window: a soft band on the rail from the 10:00 row to the 18:00 row
-  const eatRow = tl.querySelector('.tl-markrow-eat'), fastRow = tl.querySelector('.tl-markrow-fast');
-  if (eatRow && fastRow) {
-    const box = tl.getBoundingClientRect();
-    const mid = row => { const r = row.querySelector('.tl-tick').getBoundingClientRect(); return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top }; };
-    const a = mid(eatRow), z = mid(fastRow), W = 6;
-    const band = document.createElement('div');
-    const closed = fastRow.classList.contains('past'), open = eatRow.classList.contains('past') && !closed; // open = you can eat now
-    band.className = 'tl-window' + (closed ? ' past' : open ? ' open' : '');
-    if (open) eatRow.classList.add('win-open'); // the fork & knife stays dark while you can eat
-    band.style.cssText = `left:${a.x - W / 2}px;top:${a.y - W / 2}px;width:${W}px;height:${z.y - a.y + W}px`;
-    tl.appendChild(band);
-  }
   // Eating-window bracket: map clock times to y using the rendered rows
   if (EAT_WINDOW && items.length) {
     const rowEls = [...tl.querySelectorAll('.tl-row')];
