@@ -198,6 +198,10 @@ body { padding: 12px; padding-bottom: 40px; }
 .tl-markrow-eat .tl-tick, .tl-markrow-fast .tl-tick { visibility: hidden; left: 10px; top: 5px; width: 7px; height: 7px; } /* no marker: the band's ends sit on the times */
 .tl-markrow-eat .tl-time, .tl-markrow-fast .tl-time { color: var(--text-secondary); font-weight: 400; } /* the window's times look like every other time */
 .tl-markrow-eat.past .tl-time, .tl-markrow-fast.past .tl-time { color: #B5B3AB; }
+.tl-markrow-eat .tl-note { display: inline-flex; height: 16px; align-items: center; color: var(--text-secondary); }
+.tl-markrow-eat .tl-note svg { width: 15px; height: 15px; }
+.tl-markrow-eat.past .tl-note { color: #B5B3AB; }
+.tl-markrow-eat.win-open .tl-note { color: #1E293B; }
 
 
 /* Block checklists (tap MR to open) */
@@ -833,7 +837,7 @@ const MARK_INFO = {
   nap: { text: 'Last nap', quiet: true },
   lunch: { text: 'Lunch', sub: 'Supplements · Walk 30m', quiet: true },
   dinner: { text: 'Dinner', sub: 'Walk 30m', quiet: true },
-  eat: { text: '', quiet: true }, // eating window start: just the time and the band
+  eat: { text: ICON_MEAL, quiet: true }, // eating window start: the fork & knife, then the band
   fast: { text: '', quiet: true } // eating window end
 };
 // Tap a block that has a checklist (MR, NR) to open it. Ticks are saved per day, so each morning starts fresh.
@@ -1117,6 +1121,7 @@ function renderTimeline(elId, blocks, nowTime, viewedKey) {
     const band = document.createElement('div');
     const closed = fastRow.classList.contains('past'), open = eatRow.classList.contains('past') && !closed; // open = you can eat now
     band.className = 'tl-window' + (closed ? ' past' : open ? ' open' : '');
+    if (open) eatRow.classList.add('win-open'); // the fork & knife stays dark while you can eat
     band.style.cssText = `left:${a.x - W / 2}px;top:${a.y - W / 2}px;width:${W}px;height:${z.y - a.y + W}px`;
     tl.appendChild(band);
   }
