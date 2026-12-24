@@ -407,9 +407,9 @@ const MIN_BLOCK_HEIGHT = 36;
 
 // Pomodoro: 25min work / 5min break, repeating
 
-// Day plan. Mon-Fri: MR 5-8, Work 8-4; the evening depends on gym day or not; NR 8-9pm, sleep 9pm-5am.
+// Day plan. Mon-Fri: MR 5-8, Work 8-4; the evening depends on gym day or not; NR 9-10pm, sleep 10pm-5am.
 // Gym days (Tue/Thu/Sat until Dec 5, then Mon/Wed/Fri) -> Gym & Mobility 16:00-17:30. Tue/Thu -> Walk & Mobility 16:00-17:00. Weekends: no work, rest.
-// Every day: Shower & Hygiene 18:30-19:00, NR 20:00-21:00, Sleep 21:00-5:00 (8h).
+// Every day: Shower & Hygiene 18:30-19:00, NR 21:00-22:00, Sleep 22:00-5:00 (7h).
 // Gym days change on Sun 2026-12-06: Tue, Thu, Sat before it; Mon, Wed, Fri from then on (0 = Sun ... 6 = Sat)
 const GYM_SWITCH = '2026-12-06';
 function gymDays(d) { return dayKey(d) < GYM_SWITCH ? [2, 4, 6] : [1, 3, 5]; }
@@ -426,13 +426,13 @@ const EVENING_GYM = [ // gym days: gym at 4 (mobility first, as prep, within it)
   { start: '16:00', end: '17:30', label: 'Gym', displayLabel: 'Gym & Mobility' }, // mobility first, as prep
   { start: '17:30', end: '18:30', label: 'Rest' }, // dinner + walk (on the meal line)
   SHOWER('18:30', '19:00'),
-  { start: '19:00', end: '20:00', label: 'Rest' }
+  { start: '19:00', end: '21:00', label: 'Rest' }
 ];
 const EVENING_WALK = [ // weekdays without gym: walk at 4 (30m mobility first, then a 30m walk)
   { start: '16:00', end: '17:00', label: 'Walk', displayLabel: 'Walk & Mobility' }, // 30m mobility first, then a 30m walk
   { start: '17:00', end: '18:30', label: 'Rest' }, // dinner + walk (on the meal line)
   SHOWER('18:30', '19:00'),
-  { start: '19:00', end: '20:00', label: 'Rest' }
+  { start: '19:00', end: '21:00', label: 'Rest' }
 ];
 const WEEKEND_AM = [ // Saturday: MR, then rest until the evening
   ...MORNING,
@@ -442,11 +442,11 @@ const SUNDAY = [ // MR, rest, shower after the dinner walk, rest
   ...MORNING,
   { start: '8:00', end: '18:30', label: 'Rest' },
   SHOWER('18:30', '19:00'),
-  { start: '19:00', end: '20:00', label: 'Rest' }
+  { start: '19:00', end: '21:00', label: 'Rest' }
 ];
 const DAY_PM = [ // every day
-  { start: '20:00', end: '21:00', label: 'NR' }, // 1h: Prepare, then Visualize or Read
-  { start: '21:00', end: '29:00', label: 'Sleep', displayEnd: '5:00', capHeight: true } // 8h
+  { start: '21:00', end: '22:00', label: 'NR' }, // 1h: Prepare, then Visualize or Read
+  { start: '22:00', end: '29:00', label: 'Sleep', displayEnd: '5:00', capHeight: true } // 7h
 ];
 const FIXED_BLOCKS = [...DAY_AM, ...EVENING_WALK, ...DAY_PM]; // default (non-gym) day
 
